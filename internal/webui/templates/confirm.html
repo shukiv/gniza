@@ -2,7 +2,7 @@
 {{$data := .Data}}
 <div>
   <h1 class="cpr:page-title">{{$data.Title}}</h1>
-  <p class="cpr:page-sub">Read what this replaces before it runs. Nothing has happened yet.</p>
+  <p class="cpr:page-sub">{{t "admin.confirm.read_first"}} {{t "admin.confirm.nothing_yet"}}</p>
 </div>
 
 <div class="cpr:panel"><div class="cpr:pad">
@@ -23,7 +23,7 @@
         {{$data.Tick}}</label>
       <div class="cpr:flex cpr:flex-wrap cpr:justify-end cpr:gap-2 cpr:mt-3">
         <button class="cpr:btn cpr:btn-sm cpr:btn-error cpr:btn-outline" type="submit">{{$data.Button}}</button>
-        <a class="cpr:btn cpr:btn-sm cpr:btn-ghost" href="{{$data.Cancel}}">Cancel</a>
+        <a class="cpr:btn cpr:btn-sm cpr:btn-ghost" href="{{$data.Cancel}}">{{t "admin.confirm.cancel"}}</a>
       </div>
     </form>
   </div></div>

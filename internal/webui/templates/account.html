@@ -1,7 +1,7 @@
 {{define "content"}}
 {{$d := .Data}}
 {{$stripe := $d.Account.Stripe}}
-<div class="cpr:text-xs cpr:text-base-content/70 cpr:flex cpr:items-center cpr:gap-1.5"><a class="cpr:link cpr:link-primary cpr:link-hover" href="?p=accounts">{{if $.Choosing}}Sources{{else}}Accounts{{end}}</a> <span>›</span> <span>{{$d.Account.User}}</span></div>
+<div class="cpr:text-xs cpr:text-base-content/70 cpr:flex cpr:items-center cpr:gap-1.5"><a class="cpr:link cpr:link-primary cpr:link-hover" href="?p=accounts">{{if $.Choosing}}{{t "admin.account.crumb_sources"}}{{else}}{{t "admin.account.crumb_accounts"}}{{end}}</a> <span>›</span> <span>{{$d.Account.User}}</span></div>
 
 {{/* The verdict for this one account, first: what its backups amount to
      right now, drawn as gravely as the state deserves. */}}
@@ -11,23 +11,23 @@
       <p class="cpr:k">{{if $d.Account.PrimaryDomain}}{{$d.Account.PrimaryDomain}} · {{end}}<span class="cpr:mono cpr:normal-case cpr:tracking-normal">{{$d.Account.HomeDir}}</span></p>
       <h1 class="cpr:page-title">{{$d.Account.User}}</h1>
       <div class="cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-2">{{template "accountstate" $d.Account}}</div>
-      {{if $d.Account.Running}}<p class="cpr:text-xs cpr:text-base-content/70">Something is running for this account.</p>{{end}}
+      {{if $d.Account.Running}}<p class="cpr:text-xs cpr:text-base-content/70">{{t "admin.account.running"}}</p>{{end}}
     </div>
     <div class="cpr:flex cpr:flex-wrap cpr:gap-2 cpr:shrink-0">
       <form method="post" action="?p=accounts/backup" class="cpr:inline-block cpr:align-middle">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <input type="hidden" name="account" value="{{$d.Account.User}}">
-        <button class="cpr:btn cpr:btn-sm cpr:btn-primary" {{if $d.Account.Running}}disabled{{end}}>Back up now</button>
+        <button class="cpr:btn cpr:btn-sm cpr:btn-primary" {{if $d.Account.Running}}disabled{{end}}>{{t "admin.account.back_up_now"}}</button>
       </form>
       <form method="post" action="?p=accounts/download" class="cpr:inline-block cpr:align-middle">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <input type="hidden" name="account" value="{{$d.Account.User}}">
-        <button class="cpr:btn cpr:btn-sm" {{if or $d.Account.Running (not $d.Account.LastBackup)}}disabled{{end}}>Download latest</button>
+        <button class="cpr:btn cpr:btn-sm" {{if or $d.Account.Running (not $d.Account.LastBackup)}}disabled{{end}}>{{t "admin.account.download_latest"}}</button>
       </form>
       <form method="post" action="?p=accounts/verify" class="cpr:inline-block cpr:align-middle">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <input type="hidden" name="account" value="{{$d.Account.User}}">
-        <button class="cpr:btn cpr:btn-sm cpr:btn-ghost" {{if or $d.Account.Running (not $d.Account.LastBackup)}}disabled{{end}}>Verify backup</button>
+        <button class="cpr:btn cpr:btn-sm cpr:btn-ghost" {{if or $d.Account.Running (not $d.Account.LastBackup)}}disabled{{end}}>{{t "admin.account.verify_backup"}}</button>
       </form>
     </div>
   </div>
@@ -35,45 +35,44 @@
 
 <div class="cpr:grid cpr:grid-cols-2 cpr:lg:grid-cols-4 cpr:gap-3">
   <div class="cpr:panel"><div class="cpr:p-3.5 cpr:flex cpr:flex-col cpr:gap-0.5">
-    <p class="cpr:k">Size</p>
+    <p class="cpr:k">{{t "admin.account.size"}}</p>
     <p class="cpr:n">{{if $d.Account.SizeBytes}}{{bytes $d.Account.SizeBytes}}{{else}}—{{end}}</p>
-    <p class="cpr:text-xs cpr:text-base-content/60">{{if $d.Account.SizeBytes}}as the last backup measured it{{else}}Measured when a backup runs.{{end}}</p>
+    <p class="cpr:text-xs cpr:text-base-content/60">{{if $d.Account.SizeBytes}}{{t "admin.account.size_measured"}}{{else}}{{t "admin.account.size_pending"}}{{end}}</p>
   </div></div>
   <div class="cpr:panel"><div class="cpr:p-3.5 cpr:flex cpr:flex-col cpr:gap-0.5">
-    <p class="cpr:k">Last backup</p>
-    <p class="cpr:n {{if not $d.Account.LastBackup}}cpr:text-error{{end}}">{{if $d.Account.LastBackup}}{{ago $d.Account.LastBackup}}{{else}}Never{{end}}</p>
-    <p class="cpr:text-xs cpr:text-base-content/60">{{if $d.Account.LastBackup}}<span class="cpr:mono">{{stampPtr $d.Account.LastBackup}}</span>{{else}}nothing of this account is stored anywhere{{end}}</p>
+    <p class="cpr:k">{{t "admin.account.last_backup"}}</p>
+    <p class="cpr:n {{if not $d.Account.LastBackup}}cpr:text-error{{end}}">{{if $d.Account.LastBackup}}{{ago $d.Account.LastBackup}}{{else}}{{t "admin.account.never"}}{{end}}</p>
+    <p class="cpr:text-xs cpr:text-base-content/60">{{if $d.Account.LastBackup}}<span class="cpr:mono">{{stampPtr $d.Account.LastBackup}}</span>{{else}}{{t "admin.account.nothing_stored"}}{{end}}</p>
   </div></div>
   <div class="cpr:panel"><div class="cpr:p-3.5 cpr:flex cpr:flex-col cpr:gap-0.5">
-    <p class="cpr:k">Snapshots</p>
+    <p class="cpr:k">{{t "admin.account.snapshots"}}</p>
     <p class="cpr:n">{{len $d.Snapshots}}</p>
-    <p class="cpr:text-xs cpr:text-base-content/60">{{if $d.LookupError}}<span class="cpr:text-error">could not be read</span>{{else if $d.RepositoryName}}on <span class="cpr:mono">{{$d.RepositoryName}}</span>{{else}}restore points held now{{end}}</p>
+    <p class="cpr:text-xs cpr:text-base-content/60">{{if $d.LookupError}}<span class="cpr:text-error">{{t "admin.account.lookup_failed"}}</span>{{else if $d.RepositoryName}}{{th "admin.account.on_repository" "repository" (mono $d.RepositoryName)}}{{else}}{{t "admin.account.restore_points"}}{{end}}</p>
   </div></div>
   <div class="cpr:panel"><div class="cpr:p-3.5 cpr:flex cpr:flex-col cpr:gap-0.5">
-    <p class="cpr:k">Last verified</p>
+    <p class="cpr:k">{{t "admin.account.last_verified"}}</p>
     {{if $d.LastDrill}}
-      <p class="cpr:n {{if eq (printf "%s" $d.LastDrill.Status) "success"}}cpr:text-success{{else}}cpr:text-error{{end}}">{{if eq (printf "%s" $d.LastDrill.Status) "success"}}Passed{{else}}Failed{{end}}</p>
+      <p class="cpr:n {{if eq (printf "%s" $d.LastDrill.Status) "success"}}cpr:text-success{{else}}cpr:text-error{{end}}">{{if eq (printf "%s" $d.LastDrill.Status) "success"}}{{t "admin.account.passed"}}{{else}}{{t "admin.account.failed"}}{{end}}</p>
       <p class="cpr:text-xs cpr:text-base-content/60">{{ago $d.LastDrill.FinishedAt}}</p>
     {{else}}
-      <p class="cpr:n cpr:text-base-content/60">Never</p>
-      <p class="cpr:text-xs cpr:text-base-content/60">a rehearsal is the only proof a backup restores</p>
+      <p class="cpr:n cpr:text-base-content/60">{{t "admin.account.never"}}</p>
+      <p class="cpr:text-xs cpr:text-base-content/60">{{t "admin.account.rehearsal_only"}}</p>
     {{end}}
   </div></div>
 </div>
 
 {{with $d.Account.RemovalSafety}}
 <div class="cpr:alert cpr:alert-soft {{if .Allowed}}cpr:alert-success{{else}}cpr:alert-error{{end}}"><div class="cpr:min-w-0">
-  {{if .Allowed}}<b>{{$.Panel}} may safely terminate this account.</b>
-  {{else}}<b>Gniza will block {{$.Panel}} from terminating this account.</b>{{end}}
+  {{if .Allowed}}<b>{{t "admin.account.may_terminate" "panel" $.Panel}}</b>
+  {{else}}<b>{{t "admin.account.block_terminate" "panel" $.Panel}}</b>{{end}}
   {{.Detail}}.
-  {{if not .Allowed}}Run the applicable full-account schedules and wait for every promised
-  destination to finish before trying again.
+  {{if not .Allowed}}{{t "admin.account.run_schedules"}}
     {{if $d.Account.NeedsRemovalPreparation}}
     <form method="post" action="?p=accounts/prepare-removal" class="cpr:block cpr:mt-3">
       <input type="hidden" name="csrf" value="{{$.CSRF}}">
       <input type="hidden" name="account" value="{{$d.Account.User}}">
       <input type="hidden" name="detail" value="1">
-      <button class="cpr:btn cpr:btn-sm cpr:btn-primary" {{if $d.Account.Running}}disabled{{end}}>Prepare for termination</button>
+      <button class="cpr:btn cpr:btn-sm cpr:btn-primary" {{if $d.Account.Running}}disabled{{end}}>{{t "admin.account.prepare_termination"}}</button>
     </form>
     {{end}}
   {{end}}
@@ -82,19 +81,19 @@
 
 {{if $d.LookupError}}
 <div class="cpr:alert cpr:alert-soft cpr:alert-error"><div>
-  <b>The backups for this account could not be listed.</b> {{$d.LookupError}}
+  <b>{{t "admin.account.lookup_title"}}</b> {{$d.LookupError}}
 </div></div>
 {{end}}
 
 <div class="cpr:panel">
   <div class="cpr:flex cpr:items-center cpr:gap-3 cpr:px-4 cpr:py-3 cpr:border-b cpr:border-base-300">
-    <h2 class="cpr:section-title">Snapshots</h2>
+    <h2 class="cpr:section-title">{{t "admin.account.snapshots"}}</h2>
     {{if $d.Snapshots}}<span class="cpr:pill cpr:badge-ghost cpr:tabular-nums">{{len $d.Snapshots}}</span>{{end}}
-    {{if $d.RepositoryName}}<span class="cpr:text-xs cpr:text-base-content/60 cpr:ml-auto">on <span class="cpr:mono">{{$d.RepositoryName}}</span></span>{{end}}
+    {{if $d.RepositoryName}}<span class="cpr:text-xs cpr:text-base-content/60 cpr:ml-auto">{{th "admin.account.on_repository" "repository" (mono $d.RepositoryName)}}</span>{{end}}
   </div>
   {{if $d.Snapshots}}
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm" data-sortable>
-    <thead><tr><th>Taken</th><th>Read</th><th>Stored</th><th data-nosort>Id</th><th class="cpr:text-right" data-nosort>&nbsp;</th></tr></thead>
+    <thead><tr><th>{{t "admin.account.col_taken"}}</th><th>{{t "admin.account.col_read"}}</th><th>{{t "admin.account.col_stored"}}</th><th data-nosort>{{t "admin.account.col_id"}}</th><th class="cpr:text-right" data-nosort>&nbsp;</th></tr></thead>
     <tbody>
       {{range $d.Snapshots}}
       <tr>
@@ -103,20 +102,20 @@
         <td class="cpr:mono" data-sort="{{.Summary.DataAdded}}">{{if .Summary.DataAdded}}{{bytes .Summary.DataAdded}}{{else}}<span class="cpr:text-base-content/70">—</span>{{end}}</td>
         <td class="cpr:mono cpr:text-base-content/70">{{short .ID}}</td>
         <td class="cpr:text-right cpr:whitespace-nowrap">
-          <a class="cpr:btn cpr:btn-xs cpr:btn-ghost" href="?p=restore&amp;account={{$d.Account.User}}&amp;repository={{$d.RepositoryID}}">Restore files…</a>
+          <a class="cpr:btn cpr:btn-xs cpr:btn-ghost" href="?p=restore&amp;account={{$d.Account.User}}&amp;repository={{$d.RepositoryID}}">{{t "admin.account.restore_files"}}</a>
         </td>
       </tr>
       {{end}}
     </tbody>
   </table></div>
   {{else if not $d.LookupError}}
-  <div class="cpr:px-4 cpr:py-8 cpr:text-center cpr:text-base-content/70"><p><b>No backups of this account yet.</b><br>
-    Back it up once and its snapshots appear here.</p></div>
+  <div class="cpr:px-4 cpr:py-8 cpr:text-center cpr:text-base-content/70"><p><b>{{t "admin.account.no_snapshots_title"}}</b><br>
+    {{t "admin.account.no_snapshots_hint"}}</p></div>
   {{end}}
 </div>
 
 <div class="cpr:panel">
-  <div class="cpr:flex cpr:items-center cpr:gap-3 cpr:px-4 cpr:py-3 cpr:border-b cpr:border-base-300"><h2 class="cpr:section-title">Activity</h2></div>
+  <div class="cpr:flex cpr:items-center cpr:gap-3 cpr:px-4 cpr:py-3 cpr:border-b cpr:border-base-300"><h2 class="cpr:section-title">{{t "admin.account.activity"}}</h2></div>
   {{if $d.Activity}}
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm"><tbody data-live="activity">
     {{range $i, $row := $d.Activity}}
@@ -128,9 +127,9 @@
         {{if $row.Note}}<div class="cpr:text-xs cpr:text-base-content/70">{{$row.Note}}</div>{{end}}
       </td>
       <td class="cpr:text-right cpr:whitespace-nowrap"><div class="cpr:join">
-        {{if $row.Download}}<a class="cpr:btn cpr:btn-xs cpr:join-item" href="?p=download&amp;id={{$row.Download}}">Download</a>{{end}}
+        {{if $row.Download}}<a class="cpr:btn cpr:btn-xs cpr:join-item" href="?p=download&amp;id={{$row.Download}}">{{t "admin.account.download"}}</a>{{end}}
         {{if $row.Log}}<button type="button" class="cpr:btn cpr:btn-xs cpr:join-item cpr:btn-ghost"
-          data-dialog="activity-{{$i}}">Report</button>{{end}}
+          data-dialog="activity-{{$i}}">{{t "admin.account.report"}}</button>{{end}}
       </div></td>
     </tr>
     {{end}}
@@ -138,27 +137,26 @@
 
   {{range $i, $row := $d.Activity}}
   {{if $row.Log}}
-  <dialog id="activity-{{$i}}" class="cpr:modal" aria-label="What restic reported">
+  <dialog id="activity-{{$i}}" class="cpr:modal" aria-label="{{t "admin.account.report_label"}}">
     <div class="cpr:modal-box cpr:w-[min(820px,92vw)] cpr:max-w-none cpr:p-0">
       <div class="cpr:flex cpr:items-center cpr:justify-between cpr:gap-3 cpr:px-4 cpr:py-3 cpr:border-b cpr:border-base-300">
         <h2 class="cpr:font-semibold">{{$row.What}} · <span class="cpr:mono">{{stamp $row.When}}</span></h2>
-        <button type="button" class="cpr:btn cpr:btn-sm cpr:btn-ghost cpr:btn-square" data-dialog-close aria-label="Close">✕</button>
+        <button type="button" class="cpr:btn cpr:btn-sm cpr:btn-ghost cpr:btn-square" data-dialog-close aria-label="{{t "admin.account.close"}}">✕</button>
       </div>
       <div class="cpr:p-4 cpr:overflow-auto cpr:max-h-[60vh]">
         <pre class="cpr:log cpr:max-h-none">{{$row.Log}}</pre>
-        {{if $row.Incomplete}}<p class="cpr:hint">Files that vanish mid-backup are normal on a live
-          server — sessions, sockets, caches. What matters is whether anything above is a file
-          the site actually needs.</p>{{end}}
+        {{if $row.Incomplete}}<p class="cpr:hint">{{t "admin.account.vanish"}}
+          {{t "admin.account.vanish_matters"}}</p>{{end}}
       </div>
       <div class="cpr:flex cpr:justify-end cpr:gap-2 cpr:px-4 cpr:py-3 cpr:border-t cpr:border-base-300 cpr:bg-base-200">
-        <button type="button" class="cpr:btn cpr:btn-sm" data-dialog-close>Close</button>
+        <button type="button" class="cpr:btn cpr:btn-sm" data-dialog-close>{{t "admin.account.close"}}</button>
       </div>
     </div>
   </dialog>
   {{end}}
   {{end}}
   {{else}}
-  <div class="cpr:px-4 cpr:py-8 cpr:text-center cpr:text-base-content/70"><p>Nothing has run for this account yet.</p></div>
+  <div class="cpr:px-4 cpr:py-8 cpr:text-center cpr:text-base-content/70"><p>{{t "admin.account.nothing_run"}}</p></div>
   {{end}}
 </div>
 
@@ -166,11 +164,11 @@
 <div class="cpr:panel cpr:border-l-4 cpr:border-l-error">
   <div class="cpr:pad cpr:flex cpr:flex-col cpr:gap-3 cpr:md:flex-row cpr:md:items-center">
     <div class="cpr:min-w-0 cpr:flex-1">
-      <h3 class="cpr:font-semibold cpr:text-error">Restore over the live account</h3>
-      <p class="cpr:text-xs cpr:text-base-content/70 cpr:max-w-[62ch]">Replaces {{$d.Account.User}}'s files, databases and settings with the contents of a backup.
-        The account as it exists now is gone. There is no undo.</p>
+      <h3 class="cpr:font-semibold cpr:text-error">{{t "admin.account.restore_over_title"}}</h3>
+      <p class="cpr:text-xs cpr:text-base-content/70 cpr:max-w-[62ch]">{{t "admin.account.replaces" "user" $d.Account.User}}
+        {{t "admin.account.account_gone"}} {{t "admin.account.no_undo"}}</p>
     </div>
-    <a class="cpr:btn cpr:btn-sm cpr:btn-error cpr:btn-outline cpr:shrink-0" href="?p=restore&amp;account={{$d.Account.User}}&amp;repository={{$d.RepositoryID}}">Restore over {{$d.Account.User}}…</a>
+    <a class="cpr:btn cpr:btn-sm cpr:btn-error cpr:btn-outline cpr:shrink-0" href="?p=restore&amp;account={{$d.Account.User}}&amp;repository={{$d.RepositoryID}}">{{t "admin.account.restore_over" "user" $d.Account.User}}</a>
   </div>
 </div>
 {{end}}

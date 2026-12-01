@@ -106,9 +106,16 @@ func (s *Server) renderStatus(
 	// allowed to see it.
 	w.Header().Set("Cache-Control", "no-store, max-age=0")
 	w.Header().Set("Pragma", "no-cache")
+	// The terminal reads the same view as data, in English: it has no
+	// words of its own to put a translated title against.
 	lang := s.languageFor(r)
+	if wantsData(r) {
+		lang = i18n.Default
+	}
 	view := page{
-		Title: title, Nav: nav, CSRF: csrf,
+		// A title is a key to its words, or a name -- an account's -- that
+		// is not one and so comes back as itself.
+		Title: i18n.T(lang, title), Nav: nav, CSRF: csrf,
 		Lang: i18n.HTMLLang(lang), Dir: i18n.Dir(lang),
 		Flash: flashFrom(r), Data: data, Assets: s.assets,
 		Fonts:          fontFaces(fontBaseFor(r)),
@@ -319,6 +326,34 @@ func templateFuncs() template.FuncMap {
 		},
 		"mono": func(value any) template.HTML {
 			return template.HTML(`<span class="cpr:mono">` + template.HTMLEscapeString(fmt.Sprint(value)) + `</span>`) //nolint:gosec // escaped
+		},
+		// tag is the same for a value whose look the template chooses: the
+		// element and its classes are the template's, the value escaped.
+		"tag": func(name, class string, value any) (template.HTML, error) {
+			switch name {
+			case "b", "em", "strong", "span", "code":
+			default:
+				return "", fmt.Errorf("tag: %q is not an element a sentence holds", name)
+			}
+			open := "<" + name
+			if class != "" {
+				open += ` class="` + template.HTMLEscapeString(class) + `"`
+			}
+			return template.HTML(open + ">" + template.HTMLEscapeString(fmt.Sprint(value)) + "</" + name + ">"), nil //nolint:gosec // escaped
+		},
+		// link is a link put into a sentence, which the words name and the
+		// template places. One that leaves the interface opens in a tab of
+		// its own.
+		"link": func(href, class string, words any) (template.HTML, error) {
+			external := strings.HasPrefix(href, "https://") || strings.HasPrefix(href, "http://")
+			if !external && !strings.HasPrefix(href, "?") && !strings.HasPrefix(href, "#") {
+				return "", fmt.Errorf("link: %q is not an address this interface links to", href)
+			}
+			out := `<a class="` + template.HTMLEscapeString(class) + `" href="` + template.HTMLEscapeString(href) + `"`
+			if external {
+				out += ` target="_blank" rel="noopener noreferrer"`
+			}
+			return template.HTML(out + ">" + template.HTMLEscapeString(fmt.Sprint(words)) + "</a>"), nil //nolint:gosec // escaped
 		},
 		"bytes": humanBytes,
 		// kindTitle and eventTitle name a stored channel's kind and

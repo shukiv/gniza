@@ -3,21 +3,21 @@
 {{define "accountstate"}}
   {{$state := .State}}
   {{if eq $state "working"}}<span class="cpr:pill cpr:badge-info"
-      title="A backup of this account is running now."><span class="cpr:loading cpr:loading-spinner cpr:loading-xs"></span>Working</span>
+      title="{{t "admin.partials.working_title"}}"><span class="cpr:loading cpr:loading-spinner cpr:loading-xs"></span>{{t "admin.partials.working"}}</span>
   {{else if eq $state "protected"}}<span class="cpr:pill cpr:badge-success"
-      title="The most recent backup of this account finished with no errors, and the schedule has produced one since it was due. It does not say the backup has been test-restored — a rehearsal does that.">Last run succeeded</span>
+      title="{{t "admin.partials.protected_title"}}">{{t "admin.partials.protected"}}</span>
   {{else if eq $state "out-of-date"}}<span class="cpr:pill cpr:badge-warning"
-      title="The last backup of this account succeeded, but the schedule has missed at least two runs since. What is stored is older than this account is meant to be kept to.">Out of date</span>
+      title="{{t "admin.partials.out_of_date_title"}}">{{t "admin.partials.out_of_date"}}</span>
   {{else if eq $state "unscheduled"}}<span class="cpr:pill cpr:badge-warning"
-      title="This account has a good backup, but no enabled schedule covers it, so nothing will ever take another. What is stored now is all there will ever be.">Not scheduled</span>
+      title="{{t "admin.partials.unscheduled_title"}}">{{t "admin.partials.unscheduled"}}</span>
   {{else if eq $state "partial"}}<span class="cpr:pill cpr:badge-warning"
-      title="The last backup completed, but restic could not read every file. Open the report to see which ones and whether they matter.">Partial</span>
+      title="{{t "admin.partials.partial_title"}}">{{t "admin.partials.partial"}}</span>
   {{else if eq $state "copy-gap"}}<span class="cpr:pill cpr:badge-warning"
-      title="At least one destination promised by an enabled schedule has no recent successful copy for this account.">Copy gap</span>
+      title="{{t "admin.partials.copy_gap_title"}}">{{t "admin.partials.copy_gap"}}</span>
   {{else if eq $state "failed"}}<span class="cpr:pill cpr:badge-error"
-      title="The last backup of this account failed. Whatever was stored before it is still there, but nothing newer was taken.">Last run failed</span>
+      title="{{t "admin.partials.failed_title"}}">{{t "admin.partials.failed"}}</span>
   {{else}}<span class="cpr:pill cpr:badge-error"
-      title="This account has never been backed up successfully. Nothing of it is stored anywhere.">No backup</span>{{end}}
+      title="{{t "admin.partials.no_backup_title"}}">{{t "admin.partials.no_backup"}}</span>{{end}}
   {{with .Why}}<div class="cpr:sublabel">{{.}}</div>{{end}}
 {{end}}
 
@@ -31,11 +31,11 @@
 {{end}}
 
 {{define "deststate"}}
-  {{if eq .Status "ok"}}<span class="cpr:pill cpr:badge-success">Reachable</span>
-    {{if .LastCheckedAt}}<div class="cpr:sublabel">reached {{ago .LastCheckedAt}}</div>{{end}}
-  {{else if eq .Status "error"}}<span class="cpr:pill cpr:badge-error">Unreachable</span>
+  {{if eq .Status "ok"}}<span class="cpr:pill cpr:badge-success">{{t "admin.partials.reachable"}}</span>
+    {{if .LastCheckedAt}}<div class="cpr:sublabel">{{t "admin.partials.reached" "when" (ago .LastCheckedAt)}}</div>{{end}}
+  {{else if eq .Status "error"}}<span class="cpr:pill cpr:badge-error">{{t "admin.partials.unreachable"}}</span>
     <div class="cpr:sublabel">{{.LastCheckError}}</div>
-  {{else}}<span class="cpr:pill cpr:badge-ghost">Not checked</span>{{end}}
+  {{else}}<span class="cpr:pill cpr:badge-ghost">{{t "admin.partials.not_checked"}}</span>{{end}}
 {{end}}
 
 {{/* The severity colour for a row, from a run status. */}}
@@ -47,8 +47,8 @@
 {{define "jobprogress"}}
   {{with .Progress}}
   <progress class="cpr:progress cpr:progress-info cpr:block cpr:w-30 cpr:h-1 cpr:mt-1.5"
-            value="{{printf "%.0f" .Percent}}" max="100" aria-label="backup progress"></progress>
-  <div class="cpr:sublabel">{{percent .Percent}}{{if .TotalBytes}} · {{bytes .BytesDone}} of {{bytes .TotalBytes}}{{end}}</div>
+            value="{{printf "%.0f" .Percent}}" max="100" aria-label="{{t "admin.partials.progress_label"}}"></progress>
+  <div class="cpr:sublabel">{{percent .Percent}}{{if .TotalBytes}} · {{t "admin.partials.progress_of" "done" (bytes .BytesDone) "total" (bytes .TotalBytes)}}{{end}}</div>
   {{end}}
 {{end}}
 
@@ -96,9 +96,9 @@
      they need lives under a different heading. Links, not a scripted tab
      widget: each view is server-rendered and survives a reload. */}}
 {{define "restoretabs"}}
-<nav class="cpr:tabs cpr:tabs-border cpr:tabs-sm cpr:mb-3" aria-label="Restore views">
-  <a class="cpr:tab {{if eq . "account"}}cpr:tab-active{{end}}" href="?p=restore" {{if eq . "account"}}aria-current="page"{{end}}>Restore account(s)</a>
-  <a class="cpr:tab {{if eq . "server"}}cpr:tab-active{{end}}" href="?p=restore&amp;tab=server" {{if eq . "server"}}aria-current="page"{{end}}>Disaster recovery</a>
+<nav class="cpr:tabs cpr:tabs-border cpr:tabs-sm cpr:mb-3" aria-label="{{t "admin.partials.restore_views"}}">
+  <a class="cpr:tab {{if eq . "account"}}cpr:tab-active{{end}}" href="?p=restore" {{if eq . "account"}}aria-current="page"{{end}}>{{t "admin.partials.restore_account"}}</a>
+  <a class="cpr:tab {{if eq . "server"}}cpr:tab-active{{end}}" href="?p=restore&amp;tab=server" {{if eq . "server"}}aria-current="page"{{end}}>{{t "admin.partials.disaster_recovery"}}</a>
 </nav>
 {{end}}
 
@@ -108,27 +108,27 @@
      again, not a scripted widget: every tab is a page that survives a
      reload and works with scripting off. */}}
 {{define "settingstabs"}}
-<nav class="cpr:tabs cpr:tabs-border cpr:tabs-sm cpr:mb-3" aria-label="Settings">
-  <a class="cpr:tab {{if eq . "backups"}}cpr:tab-active{{end}}" href="?p=settings" {{if eq . "backups"}}aria-current="page"{{end}}>Backups</a>
-  <a class="cpr:tab {{if eq . "alerts"}}cpr:tab-active{{end}}" href="?p=settings&amp;tab=alerts" {{if eq . "alerts"}}aria-current="page"{{end}}>Alerts</a>
-  <a class="cpr:tab {{if eq . "storage"}}cpr:tab-active{{end}}" href="?p=settings&amp;tab=storage" {{if eq . "storage"}}aria-current="page"{{end}}>Storage</a>
-  <a class="cpr:tab {{if eq . "version"}}cpr:tab-active{{end}}" href="?p=settings&amp;tab=version" {{if eq . "version"}}aria-current="page"{{end}}>Version</a>
+<nav class="cpr:tabs cpr:tabs-border cpr:tabs-sm cpr:mb-3" aria-label="{{t "admin.partials.settings_label"}}">
+  <a class="cpr:tab {{if eq . "backups"}}cpr:tab-active{{end}}" href="?p=settings" {{if eq . "backups"}}aria-current="page"{{end}}>{{t "admin.partials.tab_backups"}}</a>
+  <a class="cpr:tab {{if eq . "alerts"}}cpr:tab-active{{end}}" href="?p=settings&amp;tab=alerts" {{if eq . "alerts"}}aria-current="page"{{end}}>{{t "admin.partials.tab_alerts"}}</a>
+  <a class="cpr:tab {{if eq . "storage"}}cpr:tab-active{{end}}" href="?p=settings&amp;tab=storage" {{if eq . "storage"}}aria-current="page"{{end}}>{{t "admin.partials.tab_storage"}}</a>
+  <a class="cpr:tab {{if eq . "version"}}cpr:tab-active{{end}}" href="?p=settings&amp;tab=version" {{if eq . "version"}}aria-current="page"{{end}}>{{t "admin.partials.tab_version"}}</a>
 </nav>
 {{end}}
 
 {{/* The logs, split by the question being asked. Counts sit in the label so
      an operator can see there is something under a tab without opening it. */}}
 {{define "logtabs"}}
-<nav class="cpr:tabs cpr:tabs-border cpr:tabs-sm cpr:mb-3" aria-label="Logs">
-  <a class="cpr:tab {{if eq .Tab "backups"}}cpr:tab-active{{end}}" href="?p=logs{{if .Query}}&amp;q={{.Query}}{{end}}" {{if eq .Tab "backups"}}aria-current="page"{{end}}>Backups
+<nav class="cpr:tabs cpr:tabs-border cpr:tabs-sm cpr:mb-3" aria-label="{{t "admin.partials.logs_label"}}">
+  <a class="cpr:tab {{if eq .Tab "backups"}}cpr:tab-active{{end}}" href="?p=logs{{if .Query}}&amp;q={{.Query}}{{end}}" {{if eq .Tab "backups"}}aria-current="page"{{end}}>{{t "admin.partials.logs_backups"}}
     <span class="cpr:badge cpr:badge-ghost cpr:badge-xs cpr:ml-1.5 cpr:tabular-nums">{{index .Counts "backups"}}</span></a>
-  <a class="cpr:tab {{if eq .Tab "system"}}cpr:tab-active{{end}}" href="?p=logs&amp;tab=system{{if .Query}}&amp;q={{.Query}}{{end}}" {{if eq .Tab "system"}}aria-current="page"{{end}}>System backups
+  <a class="cpr:tab {{if eq .Tab "system"}}cpr:tab-active{{end}}" href="?p=logs&amp;tab=system{{if .Query}}&amp;q={{.Query}}{{end}}" {{if eq .Tab "system"}}aria-current="page"{{end}}>{{t "admin.partials.logs_system"}}
     <span class="cpr:badge cpr:badge-ghost cpr:badge-xs cpr:ml-1.5 cpr:tabular-nums">{{index .Counts "system"}}</span></a>
-  <a class="cpr:tab {{if eq .Tab "restores"}}cpr:tab-active{{end}}" href="?p=logs&amp;tab=restores{{if .Query}}&amp;q={{.Query}}{{end}}" {{if eq .Tab "restores"}}aria-current="page"{{end}}>Restores
+  <a class="cpr:tab {{if eq .Tab "restores"}}cpr:tab-active{{end}}" href="?p=logs&amp;tab=restores{{if .Query}}&amp;q={{.Query}}{{end}}" {{if eq .Tab "restores"}}aria-current="page"{{end}}>{{t "admin.partials.logs_restores"}}
     <span class="cpr:badge cpr:badge-ghost cpr:badge-xs cpr:ml-1.5 cpr:tabular-nums">{{index .Counts "restores"}}</span></a>
-  <a class="cpr:tab {{if eq .Tab "lifecycle"}}cpr:tab-active{{end}}" href="?p=logs&amp;tab=lifecycle{{if .Query}}&amp;q={{.Query}}{{end}}" {{if eq .Tab "lifecycle"}}aria-current="page"{{end}}>Account events
+  <a class="cpr:tab {{if eq .Tab "lifecycle"}}cpr:tab-active{{end}}" href="?p=logs&amp;tab=lifecycle{{if .Query}}&amp;q={{.Query}}{{end}}" {{if eq .Tab "lifecycle"}}aria-current="page"{{end}}>{{t "admin.partials.logs_lifecycle"}}
     <span class="cpr:badge cpr:badge-ghost cpr:badge-xs cpr:ml-1.5 cpr:tabular-nums">{{index .Counts "lifecycle"}}</span></a>
-  <a class="cpr:tab {{if eq .Tab "service"}}cpr:tab-active{{end}}" href="?p=logs&amp;tab=service{{if .Query}}&amp;q={{.Query}}{{end}}" {{if eq .Tab "service"}}aria-current="page"{{end}}>Service log</a>
+  <a class="cpr:tab {{if eq .Tab "service"}}cpr:tab-active{{end}}" href="?p=logs&amp;tab=service{{if .Query}}&amp;q={{.Query}}{{end}}" {{if eq .Tab "service"}}aria-current="page"{{end}}>{{t "admin.partials.logs_service"}}</a>
 </nav>
 {{end}}
 
@@ -140,7 +140,7 @@
 <div class="cpr:panel">
   {{if .Rows}}
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm" data-sortable>
-    <thead><tr><th>When</th><th>Account</th><th>Result</th><th data-nosort>What</th><th data-nosort>Copies</th><th>Stored</th><th>Took</th><th class="cpr:text-right" data-nosort>&nbsp;</th></tr></thead>
+    <thead><tr><th>{{t "admin.partials.th_when"}}</th><th>{{t "admin.partials.th_account"}}</th><th>{{t "admin.partials.th_result"}}</th><th data-nosort>{{t "admin.partials.th_what"}}</th><th data-nosort>{{t "admin.partials.th_copies"}}</th><th>{{t "admin.partials.th_stored"}}</th><th>{{t "admin.partials.th_took"}}</th><th class="cpr:text-right" data-nosort>&nbsp;</th></tr></thead>
     <tbody data-live="{{.Live}}">
     {{range .Rows}}
     <tr class="{{template "runstripe" .Status}}" {{if not .Status.Terminal}}data-running="1"{{end}}>
@@ -153,33 +153,33 @@
         {{range .Targets}}
           {{$name := index $dest .RepositoryID}}
           <div>{{if $name}}{{$name}}{{else}}{{short .RepositoryID}}{{end}}
-            {{if eq (printf "%s" .Status) "failed"}}<span class="cpr:pill cpr:badge-error">failed</span>{{end}}
-            {{if .Incomplete}}<span class="cpr:pill cpr:badge-warning">some files unreadable</span>{{end}}
+            {{if eq (printf "%s" .Status) "failed"}}<span class="cpr:pill cpr:badge-error">{{t "admin.partials.copy_failed"}}</span>{{end}}
+            {{if .Incomplete}}<span class="cpr:pill cpr:badge-warning">{{t "admin.partials.unreadable"}}</span>{{end}}
             {{if .Error}}<div class="cpr:sublabel">{{.Error}}</div>{{end}}
           </div>
         {{end}}
         {{if .StagingErr}}<div class="cpr:sublabel">{{.StagingErr}}</div>{{end}}
         {{range .Missing}}
-        <div><span class="cpr:pill cpr:badge-warning">not backed up</span>
+        <div><span class="cpr:pill cpr:badge-warning">{{t "admin.partials.not_backed_up"}}</span>
           <span class="cpr:sublabel">{{.}}</span></div>
         {{end}}
         {{range .Warnings}}
-        <div><span class="cpr:pill cpr:badge-warning">may not restore in full</span>
+        <div><span class="cpr:pill cpr:badge-warning">{{t "admin.partials.may_not_restore"}}</span>
           <span class="cpr:sublabel">{{.}}</span></div>
         {{end}}
         {{with .Degraded}}
-        <div><span class="cpr:pill cpr:badge-info">Not quite as scheduled</span>
+        <div><span class="cpr:pill cpr:badge-info">{{t "admin.partials.not_quite_as_scheduled"}}</span>
           <span class="cpr:sublabel">{{.}}</span></div>
         {{end}}
       </td>
       <td class="cpr:mono" data-sort="{{addedBytes .Targets}}">
         {{range .Targets}}{{if eq (printf "%s" .Status) "success"}}
-        <div>{{bytes .BytesAdded}} new of {{bytes .BytesProcessed}}</div>
+        <div>{{t "admin.partials.bytes_new" "added" (bytes .BytesAdded) "processed" (bytes .BytesProcessed)}}</div>
         {{end}}{{end}}
       </td>
       <td class="cpr:mono cpr:whitespace-nowrap" data-sort="{{if and .StartedAt .FinishedAt}}{{printf "%.0f" (.FinishedAt.Sub .StartedAt).Seconds}}{{else}}0{{end}}">{{ranFor .}}</td>
       <td class="cpr:text-right">
-        <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-ghost" data-dialog="report-{{.ID}}">Details</button>
+        <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-ghost" data-dialog="report-{{.ID}}">{{t "admin.partials.details"}}</button>
       </td>
     </tr>
     {{end}}
@@ -189,77 +189,73 @@
   {{/* A run's detail: when, under which schedule, what it backed up, and
        each copy with where it went and what restic counted. */}}
   {{range .Rows}}
-  <dialog id="report-{{.ID}}" class="cpr:modal" aria-label="The backup of {{.Account}} on {{stamp .QueuedAt}}">
+  <dialog id="report-{{.ID}}" class="cpr:modal" aria-label="{{t "admin.partials.report_label" "account" .Account "when" (stamp .QueuedAt)}}">
     <div class="cpr:modal-box cpr:w-[min(820px,92vw)] cpr:max-w-none cpr:p-0">
       <div class="cpr:flex cpr:items-center cpr:justify-between cpr:gap-3 cpr:px-4 cpr:py-3 cpr:border-b cpr:border-base-300">
-        <h2 class="cpr:text-sm cpr:font-semibold">The backup of {{.Account}} on {{stamp .QueuedAt}}</h2>
-        <button type="button" class="cpr:btn cpr:btn-sm cpr:btn-ghost cpr:btn-square" data-dialog-close aria-label="Close">✕</button>
+        <h2 class="cpr:text-sm cpr:font-semibold">{{t "admin.partials.report_label" "account" .Account "when" (stamp .QueuedAt)}}</h2>
+        <button type="button" class="cpr:btn cpr:btn-sm cpr:btn-ghost cpr:btn-square" data-dialog-close aria-label="{{t "admin.partials.close"}}">✕</button>
       </div>
       <div class="cpr:p-4 cpr:overflow-auto cpr:max-h-[70vh]">
-        <h3 class="cpr:k cpr:mb-1">The run</h3>
+        <h3 class="cpr:k cpr:mb-1">{{t "admin.partials.the_run"}}</h3>
         <div class="cpr:overflow-x-auto"><table class="cpr:table cpr:table-sm">
           <tbody>
-            <tr><th class="cpr:w-40">Result</th><td>{{template "runstate" .Status}}</td></tr>
-            <tr><th>Schedule</th><td>{{with $t.ScheduleOf .}}{{.}}{{else}}<span class="cpr:text-base-content/50">one that is gone</span>{{end}}</td></tr>
-            <tr><th>Queued</th><td class="cpr:mono">{{stamp .QueuedAt}}</td></tr>
-            <tr><th>Started</th><td class="cpr:mono">{{stampPtr .StartedAt}}</td></tr>
-            <tr><th>Finished</th><td class="cpr:mono">{{stampPtr .FinishedAt}}{{with ranFor .}} <span class="cpr:text-base-content/60">· took {{.}}</span>{{end}}</td></tr>
-            <tr><th>Run</th><td class="cpr:mono cpr:text-xs cpr:select-all">{{.ID}}</td></tr>
+            <tr><th class="cpr:w-40">{{t "admin.partials.th_result"}}</th><td>{{template "runstate" .Status}}</td></tr>
+            <tr><th>{{t "admin.partials.th_schedule"}}</th><td>{{with $t.ScheduleOf .}}{{.}}{{else}}<span class="cpr:text-base-content/50">{{t "admin.partials.one_gone"}}</span>{{end}}</td></tr>
+            <tr><th>{{t "admin.partials.th_queued"}}</th><td class="cpr:mono">{{stamp .QueuedAt}}</td></tr>
+            <tr><th>{{t "admin.partials.th_started"}}</th><td class="cpr:mono">{{stampPtr .StartedAt}}</td></tr>
+            <tr><th>{{t "admin.partials.th_finished"}}</th><td class="cpr:mono">{{stampPtr .FinishedAt}}{{with ranFor .}} <span class="cpr:text-base-content/60">· {{t "admin.partials.took" "duration" .}}</span>{{end}}</td></tr>
+            <tr><th>{{t "admin.partials.th_run"}}</th><td class="cpr:mono cpr:text-xs cpr:select-all">{{.ID}}</td></tr>
           </tbody>
         </table></div>
 
-        <h3 class="cpr:k cpr:mt-4 cpr:mb-1">What was backed up</h3>
+        <h3 class="cpr:k cpr:mt-4 cpr:mb-1">{{t "admin.partials.what_was_backed_up"}}</h3>
         {{if .Staged}}
         <div class="cpr:overflow-x-auto"><table class="cpr:table cpr:table-sm">
           <tbody>
-            <tr><th class="cpr:w-40">Parts</th><td>{{range $i, $p := .Staged.Parts}}{{if $i}}, {{end}}{{stagedPart $p}}{{end}}</td></tr>
-            {{if .Staged.Paths}}<tr><th>Read from</th><td class="cpr:mono cpr:text-xs">{{range $i, $p := .Staged.Paths}}{{if $i}}<br>{{end}}{{$p}}{{end}}</td></tr>{{end}}
-            {{if .Staged.Databases}}<tr><th>Databases ({{len .Staged.Databases}})</th><td class="cpr:mono cpr:text-xs">{{join .Staged.Databases ", "}}</td></tr>{{end}}
-            {{if .Staged.Skipped}}<tr><th>Left out by the schedule</th><td>{{range $i, $p := .Staged.Skipped}}{{if $i}}, {{end}}{{skippedPart $p}}{{end}}</td></tr>{{end}}
+            <tr><th class="cpr:w-40">{{t "admin.partials.th_parts"}}</th><td>{{range $i, $p := .Staged.Parts}}{{if $i}}, {{end}}{{stagedPart $p}}{{end}}</td></tr>
+            {{if .Staged.Paths}}<tr><th>{{t "admin.partials.th_read_from"}}</th><td class="cpr:mono cpr:text-xs">{{range $i, $p := .Staged.Paths}}{{if $i}}<br>{{end}}{{$p}}{{end}}</td></tr>{{end}}
+            {{if .Staged.Databases}}<tr><th>{{t "admin.partials.databases_count" "count" (len .Staged.Databases)}}</th><td class="cpr:mono cpr:text-xs">{{join .Staged.Databases ", "}}</td></tr>{{end}}
+            {{if .Staged.Skipped}}<tr><th>{{t "admin.partials.th_left_out"}}</th><td>{{range $i, $p := .Staged.Skipped}}{{if $i}}, {{end}}{{skippedPart $p}}{{end}}</td></tr>{{end}}
           </tbody>
         </table></div>
         {{else}}
-        <p class="cpr:hint">This run is from before Gniza wrote down what a run backed up. What it holds is in its snapshot: browse it from Restore.</p>
+        <p class="cpr:hint">{{t "admin.partials.old_run_1"}} {{t "admin.partials.old_run_2"}}</p>
         {{end}}
-        {{range .Missing}}<p class="cpr:mt-1"><span class="cpr:pill cpr:badge-warning">not backed up</span> <span class="cpr:text-xs">{{.}}</span></p>{{end}}
-        {{range .Warnings}}<p class="cpr:mt-1"><span class="cpr:pill cpr:badge-warning">may not restore in full</span> <span class="cpr:text-xs">{{.}}</span></p>{{end}}
-        {{with .Degraded}}<p class="cpr:mt-1"><span class="cpr:pill cpr:badge-info">Not quite as scheduled</span> <span class="cpr:text-xs">{{.}}</span></p>{{end}}
-        {{if .StagingErr}}<div class="cpr:alert cpr:alert-soft cpr:alert-error cpr:mt-2" role="alert"><div>Nothing was stored: {{.StagingErr}}</div></div>{{end}}
+        {{range .Missing}}<p class="cpr:mt-1"><span class="cpr:pill cpr:badge-warning">{{t "admin.partials.not_backed_up"}}</span> <span class="cpr:text-xs">{{.}}</span></p>{{end}}
+        {{range .Warnings}}<p class="cpr:mt-1"><span class="cpr:pill cpr:badge-warning">{{t "admin.partials.may_not_restore"}}</span> <span class="cpr:text-xs">{{.}}</span></p>{{end}}
+        {{with .Degraded}}<p class="cpr:mt-1"><span class="cpr:pill cpr:badge-info">{{t "admin.partials.not_quite_as_scheduled"}}</span> <span class="cpr:text-xs">{{.}}</span></p>{{end}}
+        {{if .StagingErr}}<div class="cpr:alert cpr:alert-soft cpr:alert-error cpr:mt-2" role="alert"><div>{{t "admin.partials.nothing_stored" "error" .StagingErr}}</div></div>{{end}}
 
         {{range .Targets}}
         {{$name := index $dest .RepositoryID}}
-        <h3 class="cpr:k cpr:mt-4 cpr:mb-1">The copy at {{if $name}}{{$name}}{{else}}{{short .RepositoryID}}{{end}}</h3>
+        {{if $name}}<h3 class="cpr:k cpr:mt-4 cpr:mb-1">{{t "admin.partials.copy_at" "destination" $name}}</h3>{{else}}<h3 class="cpr:k cpr:mt-4 cpr:mb-1">{{t "admin.partials.copy_at" "destination" (short .RepositoryID)}}</h3>{{end}}
         <div class="cpr:overflow-x-auto"><table class="cpr:table cpr:table-sm">
           <tbody>
-            <tr><th class="cpr:w-40">Destination</th><td>{{if $name}}{{$name}}{{else}}<span class="cpr:text-base-content/50">one that is gone</span>{{end}}{{with index $t.Where .RepositoryID}}<div class="cpr:sublabel">{{.}}</div>{{end}}</td></tr>
-            <tr><th>Result</th><td>{{if eq (printf "%s" .Status) "success"}}<span class="cpr:pill cpr:badge-success">stored</span>{{else}}<span class="cpr:pill cpr:badge-error">{{.Status}}</span>{{end}}
-              {{if .Incomplete}}<span class="cpr:pill cpr:badge-warning">some files unreadable</span>{{end}}
+            <tr><th class="cpr:w-40">{{t "admin.partials.th_destination"}}</th><td>{{if $name}}{{$name}}{{else}}<span class="cpr:text-base-content/50">{{t "admin.partials.one_gone"}}</span>{{end}}{{with index $t.Where .RepositoryID}}<div class="cpr:sublabel">{{.}}</div>{{end}}</td></tr>
+            <tr><th>{{t "admin.partials.th_result"}}</th><td>{{if eq (printf "%s" .Status) "success"}}<span class="cpr:pill cpr:badge-success">{{t "admin.partials.copy_stored"}}</span>{{else}}<span class="cpr:pill cpr:badge-error">{{.Status}}</span>{{end}}
+              {{if .Incomplete}}<span class="cpr:pill cpr:badge-warning">{{t "admin.partials.unreadable"}}</span>{{end}}
               {{if .Error}}<div class="cpr:text-xs cpr:mt-1">{{.Error}}</div>{{end}}</td></tr>
-            {{if .SnapshotID}}<tr><th>Snapshot</th><td class="cpr:mono cpr:text-xs cpr:select-all">{{.SnapshotID}}</td></tr>{{end}}
-            {{if or .BytesProcessed .BytesAdded}}<tr><th>Size</th><td>{{bytes .BytesProcessed}} read, {{bytes .BytesAdded}} of it new to the destination</td></tr>{{end}}
-            {{if .FilesTotal}}<tr><th>Files</th><td>{{count .FilesTotal}} read: {{count .FilesNew}} new, {{count .FilesChanged}} changed, {{count .FilesUnmodified}} as they were</td></tr>{{end}}
-            {{with tookSecs .DurationSecs}}<tr><th>Upload took</th><td>{{.}}</td></tr>{{end}}
+            {{if .SnapshotID}}<tr><th>{{t "admin.partials.th_snapshot"}}</th><td class="cpr:mono cpr:text-xs cpr:select-all">{{.SnapshotID}}</td></tr>{{end}}
+            {{if or .BytesProcessed .BytesAdded}}<tr><th>{{t "admin.partials.th_size"}}</th><td>{{t "admin.partials.size_read" "read" (bytes .BytesProcessed) "new" (bytes .BytesAdded)}}</td></tr>{{end}}
+            {{if .FilesTotal}}<tr><th>{{t "admin.partials.th_files"}}</th><td>{{t "admin.partials.files_read" "total" (count .FilesTotal) "new" (count .FilesNew) "changed" (count .FilesChanged) "unchanged" (count .FilesUnmodified)}}</td></tr>{{end}}
+            {{with tookSecs .DurationSecs}}<tr><th>{{t "admin.partials.th_upload_took"}}</th><td>{{.}}</td></tr>{{end}}
           </tbody>
         </table></div>
-        {{if .Detail}}<p class="cpr:hint cpr:mb-1">What restic said:</p><pre class="cpr:log cpr:max-h-none">{{.Detail}}</pre>{{end}}
+        {{if .Detail}}<p class="cpr:hint cpr:mb-1">{{t "admin.partials.what_restic_said"}}</p><pre class="cpr:log cpr:max-h-none">{{.Detail}}</pre>{{end}}
         {{if .Incomplete}}
-        <p class="cpr:hint">Files that vanish or cannot be read mid-backup are normal on a
-        live server — sessions, sockets, caches. What matters is whether anything above
-        is a file the site actually needs.</p>
+        <p class="cpr:hint">{{t "admin.partials.incomplete_1"}} {{t "admin.partials.incomplete_2"}}</p>
         {{end}}
         {{end}}
       </div>
       <div class="cpr:flex cpr:justify-end cpr:gap-2 cpr:px-4 cpr:py-3 cpr:border-t cpr:border-base-300 cpr:bg-base-200">
-        <button type="button" class="cpr:btn cpr:btn-sm" data-dialog-close>Close</button>
+        <button type="button" class="cpr:btn cpr:btn-sm" data-dialog-close>{{t "admin.partials.close"}}</button>
       </div>
     </div>
   </dialog>
   {{end}}
 
   <div class="cpr:px-4 cpr:py-2.5 cpr:border-t cpr:border-base-300">
-    <p class="cpr:hint cpr:mt-0">"Stored" is what the backup actually cost in storage. On an
-    unchanged account it should be a small fraction of what was read. Details says when a run
-    ran, under which schedule, what it backed up and where each copy went.</p>
+    <p class="cpr:hint cpr:mt-0">{{t "admin.partials.footer_1"}} {{t "admin.partials.footer_2"}} {{t "admin.partials.footer_3"}}</p>
   </div>
   {{else}}<div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>{{.Empty}}</p></div>{{end}}
 </div>
@@ -275,30 +271,30 @@
      unreachable tonight has not become empty. */}}
 {{define "repocensus"}}
 {{if .Known}}
-  <div class="cpr:sublabel">{{.Snapshots}} cop{{if eq .Snapshots 1}}y{{else}}ies{{end}}, {{bytes .SizeBytes}}{{with .MeasuredAt}} · measured {{ago .}}{{end}}</div>
-  {{with .LastError}}<div class="cpr:sublabel cpr:text-warning">could not be measured since: {{.}}</div>{{end}}
+  <div class="cpr:sublabel">{{t "admin.partials.copies" "count" .Snapshots "size" (bytes .SizeBytes)}}{{with .MeasuredAt}} · {{t "admin.partials.measured" "when" (ago .)}}{{end}}</div>
+  {{with .LastError}}<div class="cpr:sublabel cpr:text-warning">{{t "admin.partials.unmeasured_since" "error" .}}</div>{{end}}
 {{else if .LastError}}
-  <div class="cpr:sublabel cpr:text-warning">could not be measured: {{.LastError}}</div>
+  <div class="cpr:sublabel cpr:text-warning">{{t "admin.partials.unmeasured" "error" .LastError}}</div>
 {{end}}
 {{end}}
 
 {{define "destspace"}}
 {{if .Known}}
-  <div class="cpr:mono cpr:whitespace-nowrap">{{bytes .FreeBytes}} free</div>
-  <div class="cpr:flex cpr:h-1.5 cpr:max-w-44 cpr:my-1 cpr:rounded-full cpr:overflow-hidden cpr:bg-base-300" title="{{.UsedPercent}}% of {{bytes .TotalBytes}} used">
+  <div class="cpr:mono cpr:whitespace-nowrap">{{t "admin.partials.free" "size" (bytes .FreeBytes)}}</div>
+  <div class="cpr:flex cpr:h-1.5 cpr:max-w-44 cpr:my-1 cpr:rounded-full cpr:overflow-hidden cpr:bg-base-300" title="{{t "admin.partials.used" "percent" .UsedPercent "total" (bytes .TotalBytes)}}">
     <i class="cpr:block {{if ge .UsedPercent 90}}cpr:bg-error{{else if ge .UsedPercent 75}}cpr:bg-warning{{else}}cpr:bg-success{{end}}"
        style="width:{{.UsedPercent}}%"></i>
   </div>
-  <div class="cpr:sublabel cpr:whitespace-nowrap">{{.UsedPercent}}% of {{bytes .TotalBytes}} used{{with .MeasuredAt}} · {{ago .}}{{end}}</div>
+  <div class="cpr:sublabel cpr:whitespace-nowrap">{{t "admin.partials.used" "percent" .UsedPercent "total" (bytes .TotalBytes)}}{{with .MeasuredAt}} · {{t "admin.partials.measured" "when" (ago .)}}{{end}}</div>
 {{else if .Unsupported}}
   <span class="cpr:text-base-content/70">—</span>
-  <div class="cpr:sublabel" title="An S3 bucket has no size, and a restic REST server does not report the disk underneath it.">this kind does not report space</div>
+  <div class="cpr:sublabel" title="{{t "admin.partials.unsupported_title"}}">{{t "admin.partials.unsupported"}}</div>
 {{else if .Error}}
   <span class="cpr:text-base-content/70">—</span>
   <div class="cpr:sublabel cpr:text-warning">{{.Error}}</div>
 {{else}}
   <span class="cpr:text-base-content/70">—</span>
-  <div class="cpr:sublabel">not measured yet</div>
+  <div class="cpr:sublabel">{{t "admin.partials.not_measured"}}</div>
 {{end}}
 {{end}}
 
@@ -312,59 +308,59 @@
 {{$c := .}}
 {{$k := .Candidates}}
 <div data-tabs="{{$c.Tab}}">
-  <div class="cpr:tabs cpr:tabs-border cpr:mb-4" role="tablist" aria-label="What kind of thing to back up">
-    <button type="button" role="tab" class="cpr:tab{{if eq $c.Tab "folders"}} cpr:tab-active{{end}}" data-tab="folders" aria-selected="{{eq $c.Tab "folders"}}">Folders</button>
+  <div class="cpr:tabs cpr:tabs-border cpr:mb-4" role="tablist" aria-label="{{t "admin.partials.what_kind_label"}}">
+    <button type="button" role="tab" class="cpr:tab{{if eq $c.Tab "folders"}} cpr:tab-active{{end}}" data-tab="folders" aria-selected="{{eq $c.Tab "folders"}}">{{t "admin.partials.folders"}}</button>
     <button type="button" role="tab" class="cpr:tab{{if eq $c.Tab "mysql"}} cpr:tab-active{{end}}" data-tab="mysql" aria-selected="{{eq $c.Tab "mysql"}}">MySQL <span class="cpr:badge cpr:badge-sm cpr:badge-ghost cpr:ml-1">{{len $k.MySQL}}</span></button>
     <button type="button" role="tab" class="cpr:tab{{if eq $c.Tab "postgresql"}} cpr:tab-active{{end}}" data-tab="postgresql" aria-selected="{{eq $c.Tab "postgresql"}}">PostgreSQL <span class="cpr:badge cpr:badge-sm cpr:badge-ghost cpr:ml-1">{{len $k.PostgreSQL}}</span></button>
     <button type="button" role="tab" class="cpr:tab{{if eq $c.Tab "containers"}} cpr:tab-active{{end}}" data-tab="containers" aria-selected="{{eq $c.Tab "containers"}}">Docker / Podman <span class="cpr:badge cpr:badge-sm cpr:badge-ghost cpr:ml-1">{{len $k.Containers}}</span></button>
   </div>
 
-  <section role="tabpanel" data-tab-panel="folders" aria-label="Folders">
-    <p class="cpr:hint cpr:mt-0 cpr:mb-3">Each folder ticked becomes a source of its own, backed up from where it lies, files and all, under the folder's name. Open folders below to look inside them; a folder already backed up, or inside one that is, says so.</p>
+  <section role="tabpanel" data-tab-panel="folders" aria-label="{{t "admin.partials.folders"}}">
+    <p class="cpr:hint cpr:mt-0 cpr:mb-3">{{t "admin.partials.folders_intro_1"}} {{t "admin.partials.folders_intro_2"}}</p>
     <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm" data-tickable data-picked>
       <thead><tr>
-        <th class="cpr:w-8"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-all aria-label="Tick every folder"></th>
-        <th>Folders to back up</th>
-        <th>Backed up as</th>
+        <th class="cpr:w-8"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-all aria-label="{{t "admin.partials.tick_every_folder"}}"></th>
+        <th>{{t "admin.partials.th_folders_to_back_up"}}</th>
+        <th>{{t "admin.partials.th_backed_up_as"}}</th>
         <th class="cpr:w-8"></th>
       </tr></thead>
       <tbody>
       {{range $c.FolderSources}}
         <tr>
           <td>{{template "tickbox" ($c.Box "folder" .Path .Name false .Name)}}</td>
-          <td class="cpr:mono">{{.Path}}{{with .Container}} <span class="cpr:text-xs cpr:text-base-content/60 cpr:font-sans">from container {{.Name}}</span>{{end}}</td>
+          <td class="cpr:mono">{{.Path}}{{with .Container}} <span class="cpr:text-xs cpr:text-base-content/60 cpr:font-sans">{{t "admin.partials.from_container" "name" .Name}}</span>{{end}}</td>
           <td>{{.Name}}</td>
           <td></td>
         </tr>
       {{end}}
-        <tr data-picked-empty{{if $c.FolderSources}} hidden{{end}}><td colspan="4" class="cpr:text-base-content/50">No folder yet. Tick one in the browser below.</td></tr>
+        <tr data-picked-empty{{if $c.FolderSources}} hidden{{end}}><td colspan="4" class="cpr:text-base-content/50">{{t "admin.partials.no_folder_yet_1"}} {{t "admin.partials.no_folder_yet_2"}}</td></tr>
       </tbody>
     </table></div>
 
     <div class="cpr:mt-4" data-folder-browser data-browse="?p=accounts/browse">
       <div class="cpr:flex cpr:gap-2 cpr:mb-2">
-        <input type="text" class="cpr:input cpr:input-sm cpr:mono cpr:flex-1 cpr:min-w-0" value="/" placeholder="/var/www" aria-label="Folder to open" autocomplete="off" spellcheck="false" data-path>
-        <button type="button" class="cpr:btn cpr:btn-sm" data-open>Open</button>
+        <input type="text" class="cpr:input cpr:input-sm cpr:mono cpr:flex-1 cpr:min-w-0" value="/" placeholder="/var/www" aria-label="{{t "admin.partials.folder_to_open"}}" autocomplete="off" spellcheck="false" data-path>
+        <button type="button" class="cpr:btn cpr:btn-sm" data-open>{{t "admin.partials.open"}}</button>
       </div>
       <p class="cpr:text-xs cpr:text-error cpr:mb-2" data-path-error hidden></p>
-      {{with $k.Roots}}<div class="cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-1 cpr:mb-2 cpr:text-xs cpr:text-base-content/60">Usual places: {{range .}}<button type="button" class="cpr:btn cpr:btn-xs cpr:mono" data-go="{{.}}">{{.}}</button>{{end}}</div>{{end}}
-      <div class="cpr:tree" role="tree" aria-label="The folders on this server" data-tree>
-        <p class="cpr:p-3 cpr:text-base-content/50" data-tree-empty>The browser needs the page's script. A folder can still be named by hand below.</p>
+      {{with $k.Roots}}<div class="cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-1 cpr:mb-2 cpr:text-xs cpr:text-base-content/60">{{t "admin.partials.usual_places"}} {{range .}}<button type="button" class="cpr:btn cpr:btn-xs cpr:mono" data-go="{{.}}">{{.}}</button>{{end}}</div>{{end}}
+      <div class="cpr:tree" role="tree" aria-label="{{t "admin.partials.folder_tree_label"}}" data-tree>
+        <p class="cpr:p-3 cpr:text-base-content/50" data-tree-empty>{{t "admin.partials.tree_empty_1"}} {{t "admin.partials.tree_empty_2"}}</p>
       </div>
     </div>
 
     <details class="cpr:mt-4">
-      <summary class="cpr:fold cpr:text-sm">Name a folder by hand</summary>
+      <summary class="cpr:fold cpr:text-sm">{{t "admin.partials.name_by_hand"}}</summary>
       <div class="cpr:grid cpr:gap-4 cpr:md:grid-cols-2 cpr:mt-3">
         <div>
-          <label class="cpr:field-label" for="folder_path">Folder</label>
+          <label class="cpr:field-label" for="folder_path">{{t "admin.partials.folder_label"}}</label>
           <input type="text" class="cpr:input cpr:input-sm cpr:w-full cpr:mono" id="folder_path" name="folder_path" placeholder="/var/www/shop" autocomplete="off">
-          <small class="cpr:help">Any folder on this server, named from /.</small>
+          <small class="cpr:help">{{t "admin.partials.folder_help"}}</small>
         </div>
         <div>
-          <label class="cpr:field-label" for="folder_name">Its name</label>
-          <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="folder_name" name="folder_name" placeholder="after the folder, if left empty">
-          <small class="cpr:help">How that folder is called on these pages and in the backups. Letters, digits, dot, dash and underscore.</small>
+          <label class="cpr:field-label" for="folder_name">{{t "admin.partials.folder_name_label"}}</label>
+          <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="folder_name" name="folder_name" placeholder="{{t "admin.partials.folder_name_placeholder"}}">
+          <small class="cpr:help">{{t "admin.partials.folder_name_help_1"}} {{t "admin.partials.folder_name_help_2"}}</small>
         </div>
       </div>
     </details>
@@ -372,16 +368,16 @@
 
   <section role="tabpanel" data-tab-panel="mysql" aria-label="MySQL">
     {{if or $k.MySQL $c.ExtraMySQL}}
-    <p class="cpr:hint cpr:mt-0 cpr:mb-3">Each database becomes a source of its own, dumped with mysqldump on every run. Who has rights on it is listed beside it; tick a database user to keep it with the databases it reaches, password hash and grants, so a restore brings back the login that opens them.</p>
+    <p class="cpr:hint cpr:mt-0 cpr:mb-3">{{t "admin.partials.mysql_intro_1"}} {{t "admin.partials.mysql_intro_2"}}</p>
     {{end}}
     <div class="cpr:grid cpr:gap-4 cpr:xl:grid-cols-2 cpr:items-start">
     <div>
-    <h4 class="cpr:section-title cpr:mt-0 cpr:mb-2">Databases</h4>
+    <h4 class="cpr:section-title cpr:mt-0 cpr:mb-2">{{t "admin.partials.databases"}}</h4>
     {{if or $k.MySQL $c.ExtraMySQL}}
     <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm" data-tickable>
       <thead><tr>
-        <th class="cpr:w-8"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-all aria-label="Tick every database"></th>
-        <th>Database</th><th class="cpr:text-right">Size</th><th>Who has rights on it</th><th>Backed up as</th>
+        <th class="cpr:w-8"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-all aria-label="{{t "admin.partials.tick_every_database"}}"></th>
+        <th>{{t "admin.partials.th_database"}}</th><th class="cpr:text-right">{{t "admin.partials.th_size"}}</th><th>{{t "admin.partials.th_who_rights"}}</th><th>{{t "admin.partials.th_backed_up_as"}}</th>
       </tr></thead>
       <tbody>
       {{range $c.ExtraMySQL}}
@@ -397,34 +393,34 @@
           <td>{{template "tickbox" ($c.Box "mysql" .Name .ChosenAs true .Name)}}</td>
           <td class="cpr:mono">{{.Name}}</td>
           <td class="cpr:text-right cpr:tabular-nums">{{bytes .Size}}</td>
-          <td class="cpr:text-xs">{{if .Rights}}{{range $i, $r := .Rights}}{{if $i}}<br>{{end}}<span class="cpr:mono">{{$r.Who}}</span> <span class="cpr:text-base-content/60">{{join $r.Privileges ", "}}</span>{{end}}{{else}}<span class="cpr:text-base-content/50">nobody at the schema level</span>{{end}}</td>
-          <td>{{if .ChosenAs}}{{.ChosenAs}}{{else}}<span class="cpr:text-base-content/50">not yet</span>{{end}}</td>
+          <td class="cpr:text-xs">{{if .Rights}}{{range $i, $r := .Rights}}{{if $i}}<br>{{end}}<span class="cpr:mono">{{$r.Who}}</span> <span class="cpr:text-base-content/60">{{join $r.Privileges ", "}}</span>{{end}}{{else}}<span class="cpr:text-base-content/50">{{t "admin.partials.nobody_at_schema"}}</span>{{end}}</td>
+          <td>{{if .ChosenAs}}{{.ChosenAs}}{{else}}<span class="cpr:text-base-content/50">{{t "admin.partials.not_yet"}}</span>{{end}}</td>
         </tr>
       {{end}}
       </tbody>
     </table></div>
     {{else if $k.MySQLError}}
-    <p class="cpr:hint cpr:mt-0">No MySQL database is offered: the client did not answer. <span class="cpr:text-base-content/60">{{$k.MySQLError}}</span></p>
+    <p class="cpr:hint cpr:mt-0">{{t "admin.partials.mysql_none"}} <span class="cpr:text-base-content/60">{{$k.MySQLError}}</span></p>
     {{else}}
-    <p class="cpr:hint cpr:mt-0">The MySQL client answered with no databases beyond its own.</p>
+    <p class="cpr:hint cpr:mt-0">{{t "admin.partials.mysql_no_extra"}}</p>
     {{end}}
     </div>
     {{if $k.MySQLUsers}}
     <div>
-    <h4 class="cpr:section-title cpr:mt-0 cpr:mb-2">Users</h4>
-    <p class="cpr:hint cpr:mt-0 cpr:mb-3">Every database user the server has, and what it can reach. A user ticked is kept with each source that dumps a database it has rights on; ticking it ticks those databases. The server's own users are shown and not offered.</p>
+    <h4 class="cpr:section-title cpr:mt-0 cpr:mb-2">{{t "admin.partials.users"}}</h4>
+    <p class="cpr:hint cpr:mt-0 cpr:mb-3">{{t "admin.partials.mysql_users_intro_1"}} {{t "admin.partials.mysql_users_intro_2"}} {{t "admin.partials.mysql_users_intro_3"}}</p>
     <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm" data-tickable>
       <thead><tr>
-        <th class="cpr:w-8"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-all aria-label="Tick every user"></th>
-        <th>User</th><th>Rights</th><th>Kept with</th>
+        <th class="cpr:w-8"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-all aria-label="{{t "admin.partials.tick_every_user"}}"></th>
+        <th>{{t "admin.partials.th_user"}}</th><th>{{t "admin.partials.th_rights"}}</th><th>{{t "admin.partials.th_kept_with"}}</th>
       </tr></thead>
       <tbody>
       {{range $k.MySQLUsers}}
         {{$a := .}}<tr{{if .System}} class="cpr:opacity-60"{{end}}>
-          <td>{{if .System}}<input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" disabled aria-label="{{.Who}} is the server's own user">{{else}}{{$b := $c.Box "mysql_user" .Who .AttachedTo true .Who}}<input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" name="{{$b.Name}}" value="{{$b.Value}}" aria-label="{{$b.Label}}"{{if $b.Checked}} checked{{end}}{{if $b.Existing}} data-existing data-same="{{$b.Value}}"{{end}} data-needs="{{range $i, $r := .Rights}}{{if $i}},{{end}}{{$r.Database}}{{end}}">{{end}}</td>
-          <td><span class="cpr:mono">{{.Who}}</span><br><span class="cpr:mono cpr:text-xs cpr:text-base-content/50" title="Authenticates with {{.Plugin}}">{{.Plugin}}</span></td>
-          <td class="cpr:text-xs">{{if .Global}}<span class="cpr:font-semibold">every database</span> <span class="cpr:text-base-content/60" title="{{join .Global ", "}}">{{if gt (len .Global) 8}}{{len .Global}} privileges{{else}}{{join .Global ", "}}{{end}}</span>{{end}}{{range $i, $r := .Rights}}{{if or $i $a.Global}}<br>{{end}}<span class="cpr:mono">{{$r.Database}}</span> <span class="cpr:text-base-content/60">{{join $r.Privileges ", "}}</span>{{end}}{{if and (not .Global) (not .Rights)}}<span class="cpr:text-base-content/50">connect only</span>{{end}}</td>
-          <td>{{if .System}}<span class="cpr:text-base-content/50">the server's own</span>{{else if .AttachedTo}}{{.AttachedTo}}{{else}}<span class="cpr:text-base-content/50">not yet</span>{{end}}</td>
+          <td>{{if .System}}<input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" disabled aria-label="{{t "admin.partials.mysql_user_server" "user" .Who}}">{{else}}{{$b := $c.Box "mysql_user" .Who .AttachedTo true .Who}}<input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" name="{{$b.Name}}" value="{{$b.Value}}" aria-label="{{$b.Label}}"{{if $b.Checked}} checked{{end}}{{if $b.Existing}} data-existing data-same="{{$b.Value}}"{{end}} data-needs="{{range $i, $r := .Rights}}{{if $i}},{{end}}{{$r.Database}}{{end}}">{{end}}</td>
+          <td><span class="cpr:mono">{{.Who}}</span><br><span class="cpr:mono cpr:text-xs cpr:text-base-content/50" title="{{t "admin.partials.authenticates" "plugin" .Plugin}}">{{.Plugin}}</span></td>
+          <td class="cpr:text-xs">{{if .Global}}<span class="cpr:font-semibold">{{t "admin.partials.every_database"}}</span> <span class="cpr:text-base-content/60" title="{{join .Global ", "}}">{{if gt (len .Global) 8}}{{t "admin.partials.privileges" "count" (len .Global)}}{{else}}{{join .Global ", "}}{{end}}</span>{{end}}{{range $i, $r := .Rights}}{{if or $i $a.Global}}<br>{{end}}<span class="cpr:mono">{{$r.Database}}</span> <span class="cpr:text-base-content/60">{{join $r.Privileges ", "}}</span>{{end}}{{if and (not .Global) (not .Rights)}}<span class="cpr:text-base-content/50">{{t "admin.partials.connect_only"}}</span>{{end}}</td>
+          <td>{{if .System}}<span class="cpr:text-base-content/50">{{t "admin.partials.servers_own"}}</span>{{else if .AttachedTo}}{{.AttachedTo}}{{else}}<span class="cpr:text-base-content/50">{{t "admin.partials.not_yet"}}</span>{{end}}</td>
         </tr>
       {{end}}
       </tbody>
@@ -436,16 +432,16 @@
 
   <section role="tabpanel" data-tab-panel="postgresql" aria-label="PostgreSQL">
     {{if or $k.PostgreSQL $c.ExtraPostgreSQL}}
-    <p class="cpr:hint cpr:mt-0 cpr:mb-3">Each database becomes a source of its own, dumped with pg_dump on every run. Its owner is listed beside it; tick a role to keep it with the databases it owns or reaches, password and rights, and a restore makes the role again before the dump is loaded.</p>
+    <p class="cpr:hint cpr:mt-0 cpr:mb-3">{{t "admin.partials.pg_intro_1"}} {{t "admin.partials.pg_intro_2"}}</p>
     {{end}}
     <div class="cpr:grid cpr:gap-4 cpr:xl:grid-cols-2 cpr:items-start">
     <div>
-    <h4 class="cpr:section-title cpr:mt-0 cpr:mb-2">Databases</h4>
+    <h4 class="cpr:section-title cpr:mt-0 cpr:mb-2">{{t "admin.partials.databases"}}</h4>
     {{if or $k.PostgreSQL $c.ExtraPostgreSQL}}
     <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm" data-tickable>
       <thead><tr>
-        <th class="cpr:w-8"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-all aria-label="Tick every database"></th>
-        <th>Database</th><th class="cpr:text-right">Size</th><th>Owner</th><th>Backed up as</th>
+        <th class="cpr:w-8"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-all aria-label="{{t "admin.partials.tick_every_database"}}"></th>
+        <th>{{t "admin.partials.th_database"}}</th><th class="cpr:text-right">{{t "admin.partials.th_size"}}</th><th>{{t "admin.partials.th_owner"}}</th><th>{{t "admin.partials.th_backed_up_as"}}</th>
       </tr></thead>
       <tbody>
       {{range $c.ExtraPostgreSQL}}
@@ -462,33 +458,33 @@
           <td class="cpr:mono">{{.Name}}</td>
           <td class="cpr:text-right cpr:tabular-nums">{{bytes .Size}}</td>
           <td class="cpr:mono cpr:text-xs">{{range .Users}}{{.}}{{end}}</td>
-          <td>{{if .ChosenAs}}{{.ChosenAs}}{{else}}<span class="cpr:text-base-content/50">not yet</span>{{end}}</td>
+          <td>{{if .ChosenAs}}{{.ChosenAs}}{{else}}<span class="cpr:text-base-content/50">{{t "admin.partials.not_yet"}}</span>{{end}}</td>
         </tr>
       {{end}}
       </tbody>
     </table></div>
     {{else if $k.PostgreSQLError}}
-    <p class="cpr:hint cpr:mt-0">No PostgreSQL database is offered: the client did not answer. <span class="cpr:text-base-content/60">{{$k.PostgreSQLError}}</span></p>
+    <p class="cpr:hint cpr:mt-0">{{t "admin.partials.pg_none"}} <span class="cpr:text-base-content/60">{{$k.PostgreSQLError}}</span></p>
     {{else}}
-    <p class="cpr:hint cpr:mt-0">psql answered with no databases beyond its own.</p>
+    <p class="cpr:hint cpr:mt-0">{{t "admin.partials.pg_no_extra"}}</p>
     {{end}}
     </div>
     {{if $k.PostgreSQLUsers}}
     <div>
-    <h4 class="cpr:section-title cpr:mt-0 cpr:mb-2">Users</h4>
-    <p class="cpr:hint cpr:mt-0 cpr:mb-3">Every role the server has, what it owns and what it can reach. A role ticked is kept with each source that dumps a database it owns or has rights on; ticking it ticks those databases. The server's own role is shown and not offered.</p>
+    <h4 class="cpr:section-title cpr:mt-0 cpr:mb-2">{{t "admin.partials.users"}}</h4>
+    <p class="cpr:hint cpr:mt-0 cpr:mb-3">{{t "admin.partials.pg_users_intro_1"}} {{t "admin.partials.pg_users_intro_2"}} {{t "admin.partials.pg_users_intro_3"}}</p>
     <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm" data-tickable>
       <thead><tr>
-        <th class="cpr:w-8"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-all aria-label="Tick every role"></th>
-        <th>Role</th><th>Rights</th><th>Kept with</th>
+        <th class="cpr:w-8"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-all aria-label="{{t "admin.partials.tick_every_role"}}"></th>
+        <th>{{t "admin.partials.th_role"}}</th><th>{{t "admin.partials.th_rights"}}</th><th>{{t "admin.partials.th_kept_with"}}</th>
       </tr></thead>
       <tbody>
       {{range $k.PostgreSQLUsers}}
         {{$a := .}}<tr{{if .System}} class="cpr:opacity-60"{{end}}>
-          <td>{{if .System}}<input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" disabled aria-label="{{.User}} is the server's own role">{{else}}{{$b := $c.Box "postgresql_user" .User .AttachedTo true .User}}<input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" name="{{$b.Name}}" value="{{$b.Value}}" aria-label="{{$b.Label}}"{{if $b.Checked}} checked{{end}}{{if $b.Existing}} data-existing data-same="{{$b.Value}}"{{end}} data-needs="{{range $i, $r := .Rights}}{{if $i}},{{end}}{{$r.Database}}{{end}}">{{end}}</td>
-          <td><span class="cpr:mono">{{.User}}</span><br><span class="cpr:mono cpr:text-xs cpr:text-base-content/50" title="Authenticates with {{.Plugin}}">{{.Plugin}}</span></td>
-          <td class="cpr:text-xs">{{if .Global}}<span class="cpr:text-base-content/60">{{join .Global ", "}}</span>{{end}}{{range $i, $r := .Rights}}{{if or $i $a.Global}}<br>{{end}}<span class="cpr:mono">{{$r.Database}}</span> <span class="cpr:text-base-content/60">{{join $r.Privileges ", "}}</span>{{end}}{{if and (not .Global) (not .Rights)}}<span class="cpr:text-base-content/50">login only</span>{{end}}</td>
-          <td>{{if .System}}<span class="cpr:text-base-content/50">the server's own</span>{{else if .AttachedTo}}{{.AttachedTo}}{{else}}<span class="cpr:text-base-content/50">not yet</span>{{end}}</td>
+          <td>{{if .System}}<input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" disabled aria-label="{{t "admin.partials.pg_role_server" "role" .User}}">{{else}}{{$b := $c.Box "postgresql_user" .User .AttachedTo true .User}}<input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" name="{{$b.Name}}" value="{{$b.Value}}" aria-label="{{$b.Label}}"{{if $b.Checked}} checked{{end}}{{if $b.Existing}} data-existing data-same="{{$b.Value}}"{{end}} data-needs="{{range $i, $r := .Rights}}{{if $i}},{{end}}{{$r.Database}}{{end}}">{{end}}</td>
+          <td><span class="cpr:mono">{{.User}}</span><br><span class="cpr:mono cpr:text-xs cpr:text-base-content/50" title="{{t "admin.partials.authenticates" "plugin" .Plugin}}">{{.Plugin}}</span></td>
+          <td class="cpr:text-xs">{{if .Global}}<span class="cpr:text-base-content/60">{{join .Global ", "}}</span>{{end}}{{range $i, $r := .Rights}}{{if or $i $a.Global}}<br>{{end}}<span class="cpr:mono">{{$r.Database}}</span> <span class="cpr:text-base-content/60">{{join $r.Privileges ", "}}</span>{{end}}{{if and (not .Global) (not .Rights)}}<span class="cpr:text-base-content/50">{{t "admin.partials.login_only"}}</span>{{end}}</td>
+          <td>{{if .System}}<span class="cpr:text-base-content/50">{{t "admin.partials.servers_own"}}</span>{{else if .AttachedTo}}{{.AttachedTo}}{{else}}<span class="cpr:text-base-content/50">{{t "admin.partials.not_yet"}}</span>{{end}}</td>
         </tr>
       {{end}}
       </tbody>
@@ -498,19 +494,19 @@
     </div>
   </section>
 
-  <section role="tabpanel" data-tab-panel="containers" aria-label="Docker and Podman">
+  <section role="tabpanel" data-tab-panel="containers" aria-label="{{t "admin.partials.containers_label"}}">
     {{if $k.Containers}}
-    <p class="cpr:hint cpr:mt-0 cpr:mb-3">A ticked container becomes one source per volume and bind mount, read where it lies on this machine, with the container's description and compose file kept beside each. A stack's configuration is the folder its compose file lives in; the engine's is under /etc. A database that lives inside a running container is not consistent when read this way: back it up from its own tab, or stop the container for the backup.</p>
+    <p class="cpr:hint cpr:mt-0 cpr:mb-3">{{t "admin.partials.containers_intro_1"}} {{t "admin.partials.containers_intro_2"}} {{t "admin.partials.containers_intro_3"}}</p>
     <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm" data-tickable>
       <thead><tr>
-        <th class="cpr:w-8"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-all aria-label="Tick everything"></th>
-        <th>Container</th><th>Image</th><th>Status</th><th class="cpr:text-right">Mounts</th><th>Backed up as</th>
+        <th class="cpr:w-8"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-all aria-label="{{t "admin.partials.tick_everything"}}"></th>
+        <th>{{t "admin.partials.th_container"}}</th><th>{{t "admin.partials.th_image"}}</th><th>{{t "admin.partials.th_status"}}</th><th class="cpr:text-right">{{t "admin.partials.th_mounts"}}</th><th>{{t "admin.partials.th_backed_up_as"}}</th>
       </tr></thead>
       <tbody>
       {{range $stack := $k.Stacks}}
         <tr class="cpr:bg-base-200/60">
-          <td><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-group="{{$stack.Engine}}-{{$stack.Name}}" aria-label="Tick the whole stack {{$stack.Name}}"></td>
-          <td colspan="5"><span class="cpr:font-semibold">{{$stack.Name}}</span> <span class="cpr:text-xs cpr:text-base-content/60">stack · {{$stack.Engine}} · {{len $stack.Containers}} containers{{with $stack.Dir}} · compose in <span class="cpr:mono">{{.}}</span>{{end}}</span></td>
+          <td><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" data-tick-group="{{$stack.Engine}}-{{$stack.Name}}" aria-label="{{t "admin.partials.tick_stack" "name" $stack.Name}}"></td>
+          <td colspan="5"><span class="cpr:font-semibold">{{$stack.Name}}</span> <span class="cpr:text-xs cpr:text-base-content/60">{{t "admin.partials.stack_line" "count" (len $stack.Containers) "engine" $stack.Engine}}{{with $stack.Dir}} · {{th "admin.partials.compose_in" "dir" (mono .)}}{{end}}</span></td>
         </tr>
         {{range $k.Containers}}{{if and (eq .Stack $stack.Name) (eq .Engine $stack.Engine)}}
         {{$as := $c.ContainerAs .Engine .Name}}
@@ -518,15 +514,15 @@
           <td class="cpr:pl-6">{{template "tickbox" ($c.Box "container" (printf "%s/%s" .Engine .Name) $as true .Name)}}</td>
           <td class="cpr:font-medium">{{.Name}}</td><td class="cpr:mono cpr:text-xs">{{.Image}}</td><td class="cpr:text-xs">{{.Status}}</td>
           <td class="cpr:text-right cpr:tabular-nums">{{.Mounts}}</td>
-          <td class="cpr:text-xs">{{if $as}}{{$as}}{{else}}<span class="cpr:text-base-content/50">not yet</span>{{end}}</td>
+          <td class="cpr:text-xs">{{if $as}}{{$as}}{{else}}<span class="cpr:text-base-content/50">{{t "admin.partials.not_yet"}}</span>{{end}}</td>
         </tr>
         {{end}}{{end}}
         {{with $stack.Dir}}
         <tr data-group="{{$stack.Engine}}-{{$stack.Name}}">
-          <td class="cpr:pl-6">{{template "tickbox" ($c.Box "folder" . $stack.ChosenAs true (printf "configuration of %s" $stack.Name))}}</td>
-          <td>configuration of {{$stack.Name}}</td><td class="cpr:mono cpr:text-xs" colspan="2">{{.}}</td>
+          <td class="cpr:pl-6">{{template "tickbox" ($c.Box "folder" . $stack.ChosenAs true (t "admin.partials.config_of" "name" $stack.Name))}}</td>
+          <td>{{t "admin.partials.config_of" "name" $stack.Name}}</td><td class="cpr:mono cpr:text-xs" colspan="2">{{.}}</td>
           <td class="cpr:text-right cpr:text-xs cpr:text-base-content/60">compose, .env</td>
-          <td>{{if $stack.ChosenAs}}{{$stack.ChosenAs}}{{else}}<span class="cpr:text-base-content/50">not yet</span>{{end}}</td>
+          <td>{{if $stack.ChosenAs}}{{$stack.ChosenAs}}{{else}}<span class="cpr:text-base-content/50">{{t "admin.partials.not_yet"}}</span>{{end}}</td>
         </tr>
         {{end}}
       {{end}}
@@ -536,21 +532,21 @@
           <td>{{template "tickbox" ($c.Box "container" (printf "%s/%s" .Engine .Name) $as true .Name)}}</td>
           <td class="cpr:font-medium">{{.Name}} <span class="cpr:text-xs cpr:text-base-content/60">{{.Engine}}</span></td><td class="cpr:mono cpr:text-xs">{{.Image}}</td><td class="cpr:text-xs">{{.Status}}</td>
           <td class="cpr:text-right cpr:tabular-nums">{{.Mounts}}</td>
-          <td class="cpr:text-xs">{{if $as}}{{$as}}{{else}}<span class="cpr:text-base-content/50">not yet</span>{{end}}</td>
+          <td class="cpr:text-xs">{{if $as}}{{$as}}{{else}}<span class="cpr:text-base-content/50">{{t "admin.partials.not_yet"}}</span>{{end}}</td>
         </tr>
       {{end}}{{end}}
       {{range $k.Engines}}{{if and .Present .ConfigDir}}
         <tr>
-          <td>{{template "tickbox" ($c.Box "folder" .ConfigDir .ChosenAs true (printf "%s configuration" .Name))}}</td>
-          <td>{{.Name}} configuration</td><td class="cpr:mono cpr:text-xs" colspan="2">{{.ConfigDir}}</td>
-          <td class="cpr:text-right cpr:text-xs cpr:text-base-content/60">daemon settings</td>
-          <td>{{if .ChosenAs}}{{.ChosenAs}}{{else}}<span class="cpr:text-base-content/50">not yet</span>{{end}}</td>
+          <td>{{template "tickbox" ($c.Box "folder" .ConfigDir .ChosenAs true (t "admin.partials.engine_config" "name" .Name))}}</td>
+          <td>{{t "admin.partials.engine_config" "name" .Name}}</td><td class="cpr:mono cpr:text-xs" colspan="2">{{.ConfigDir}}</td>
+          <td class="cpr:text-right cpr:text-xs cpr:text-base-content/60">{{t "admin.partials.daemon_settings"}}</td>
+          <td>{{if .ChosenAs}}{{.ChosenAs}}{{else}}<span class="cpr:text-base-content/50">{{t "admin.partials.not_yet"}}</span>{{end}}</td>
         </tr>
       {{end}}{{end}}
       </tbody>
     </table></div>
     {{else}}
-    <p class="cpr:hint cpr:mt-0">{{range $i, $e := $k.Engines}}{{if $i}} {{end}}{{if not $e.Present}}{{$e.Name}} is not installed.{{else if $e.Error}}{{$e.Name}} did not answer: <span class="cpr:text-base-content/60">{{$e.Error}}</span>{{else}}{{$e.Name}} knows no containers.{{end}}{{end}}</p>
+    <p class="cpr:hint cpr:mt-0">{{range $i, $e := $k.Engines}}{{if $i}} {{end}}{{if not $e.Present}}{{t "admin.partials.not_installed" "name" $e.Name}}{{else if $e.Error}}{{t "admin.partials.did_not_answer" "name" $e.Name}} <span class="cpr:text-base-content/60">{{$e.Error}}</span>{{else}}{{t "admin.partials.knows_no_containers" "name" $e.Name}}{{end}}{{end}}</p>
     {{end}}
   </section>
 </div>

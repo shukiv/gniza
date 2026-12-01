@@ -1,8 +1,8 @@
 {{define "content"}}
 {{$data := .Data}}
 <div>
-  <h1 class="cpr:page-title">Browse backups</h1>
-  <p class="cpr:page-sub">What is actually stored, read from the destination itself.</p>
+  <h1 class="cpr:page-title">{{t "admin.browse.title"}}</h1>
+  <p class="cpr:page-sub">{{t "admin.browse.intro"}}</p>
 </div>
 
 <div class="cpr:text-sm cpr:text-base-content/70 cpr:mb-2 cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-1.5">
@@ -18,7 +18,7 @@
 <div class="cpr:panel">
   {{if $data.Destinations}}
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm">
-    <thead><tr><th>Destination</th><th>Address</th><th>Repository</th><th class="cpr:text-right">&nbsp;</th></tr></thead>
+    <thead><tr><th>{{t "admin.browse.col_destination"}}</th><th>{{t "admin.browse.col_address"}}</th><th>{{t "admin.browse.col_repository"}}</th><th class="cpr:text-right">&nbsp;</th></tr></thead>
     <tbody>
       {{range $data.Destinations}}
       <tr class="{{.Stripe}}">
@@ -27,15 +27,15 @@
         <td class="cpr:mono">{{.Repository.Path}}</td>
         <td class="cpr:text-right"><div class="cpr:join cpr:justify-end">
           {{if .Repository.ID}}
-          <a class="cpr:btn cpr:btn-xs cpr:join-item" href="?p=browse&amp;repository={{.Repository.ID}}">Open</a>
-          {{else}}<span class="cpr:text-base-content/70">no repository yet</span>{{end}}
+          <a class="cpr:btn cpr:btn-xs cpr:join-item" href="?p=browse&amp;repository={{.Repository.ID}}">{{t "admin.browse.open"}}</a>
+          {{else}}<span class="cpr:text-base-content/70">{{t "admin.browse.no_repository"}}</span>{{end}}
         </div></td>
       </tr>
       {{end}}
     </tbody>
   </table></div>
   {{else}}
-  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p><b>No destination yet.</b><br>There is nothing stored to look at.</p></div>
+  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>{{strong (t "admin.browse.no_destination")}}<br>{{t "admin.browse.nothing_stored"}}</p></div>
   {{end}}
 </div>
 
@@ -43,21 +43,21 @@
 {{else if not $data.Account}}
 <div class="cpr:panel">
   <div class="cpr:pad cpr:border-b cpr:border-base-300">
-    <h2 class="cpr:section-title">What {{$data.Destination}} holds</h2>
+    <h2 class="cpr:section-title">{{t "admin.browse.what_holds" "destination" $data.Destination}}</h2>
   </div>
   {{if $data.SystemBackup}}
   <div class="cpr:pad cpr:border-b cpr:border-base-300">
     <div class="cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-3">
-      <span class="cpr:pill cpr:badge-success">Server settings</span>
-      <span class="cpr:hint cpr:mt-0">EasyApache, tweak settings, packages and the rest.</span>
+      <span class="cpr:pill cpr:badge-success">{{t "admin.browse.server_settings"}}</span>
+      <span class="cpr:hint cpr:mt-0">{{t "admin.browse.server_settings_hint"}}</span>
       <span class="cpr:flex-1"></span>
-      <a class="cpr:btn cpr:btn-sm" href="?p=browse&amp;repository={{$data.Repository}}&amp;account=%40system">Open</a>
+      <a class="cpr:btn cpr:btn-sm" href="?p=browse&amp;repository={{$data.Repository}}&amp;account=%40system">{{t "admin.browse.open"}}</a>
     </div>
   </div>
   {{end}}
   {{if $data.Accounts}}
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm">
-    <thead><tr><th>Account</th><th>Backups</th><th>Most recent</th><th class="cpr:text-right">&nbsp;</th></tr></thead>
+    <thead><tr><th>{{t "admin.browse.col_account"}}</th><th>{{t "admin.browse.col_backups"}}</th><th>{{t "admin.browse.col_most_recent"}}</th><th class="cpr:text-right">&nbsp;</th></tr></thead>
     <tbody>
       {{range $data.Accounts}}
       <tr>
@@ -65,14 +65,14 @@
         <td class="cpr:mono">{{.Snapshots}}</td>
         <td class="cpr:mono cpr:whitespace-nowrap">{{stamp .Latest}}<div class="cpr:sublabel">{{ago .Latest}}</div></td>
         <td class="cpr:text-right"><div class="cpr:join cpr:justify-end">
-          <a class="cpr:btn cpr:btn-xs cpr:join-item" href="?p=browse&amp;repository={{$data.Repository}}&amp;account={{.Account}}">Open</a>
+          <a class="cpr:btn cpr:btn-xs cpr:join-item" href="?p=browse&amp;repository={{$data.Repository}}&amp;account={{.Account}}">{{t "admin.browse.open"}}</a>
         </div></td>
       </tr>
       {{end}}
     </tbody>
   </table></div>
   {{else if not $data.Err}}
-  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>Nothing has been backed up to this destination yet.</p></div>
+  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>{{t "admin.browse.nothing_backed_up"}}</p></div>
   {{end}}
 </div>
 
@@ -80,11 +80,11 @@
 {{else if not $data.Snapshot}}
 <div class="cpr:panel">
   <div class="cpr:pad cpr:border-b cpr:border-base-300">
-    <h2 class="cpr:section-title">Backups of {{$data.Account}}</h2>
+    <h2 class="cpr:section-title">{{t "admin.browse.backups_of" "account" $data.Account}}</h2>
   </div>
   {{if $data.Snapshots}}
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm">
-    <thead><tr><th>Taken</th><th>Read</th><th>Stored</th><th>Id</th><th class="cpr:text-right">&nbsp;</th></tr></thead>
+    <thead><tr><th>{{t "admin.browse.col_taken"}}</th><th>{{t "admin.browse.col_read"}}</th><th>{{t "admin.browse.col_stored"}}</th><th>{{t "admin.browse.col_id"}}</th><th class="cpr:text-right">&nbsp;</th></tr></thead>
     <tbody>
       {{range $data.Snapshots}}
       <tr>
@@ -93,15 +93,15 @@
         <td class="cpr:mono cpr:tabular-nums">{{if .Summary.DataAdded}}{{bytes .Summary.DataAdded}}{{else}}<span class="cpr:text-base-content/70">—</span>{{end}}</td>
         <td class="cpr:mono">{{short .ID}}</td>
         <td class="cpr:text-right"><div class="cpr:join cpr:justify-end">
-          <a class="cpr:btn cpr:btn-xs cpr:join-item" href="?p=browse&amp;repository={{$data.Repository}}&amp;account={{$data.Account}}&amp;snapshot={{.ID}}">Look inside</a>
-          <a class="cpr:btn cpr:btn-xs cpr:join-item cpr:btn-ghost" href="?p=restore&amp;account={{$data.Account}}&amp;repository={{$data.Repository}}">Restore from it</a>
+          <a class="cpr:btn cpr:btn-xs cpr:join-item" href="?p=browse&amp;repository={{$data.Repository}}&amp;account={{$data.Account}}&amp;snapshot={{.ID}}">{{t "admin.browse.look_inside"}}</a>
+          <a class="cpr:btn cpr:btn-xs cpr:join-item cpr:btn-ghost" href="?p=restore&amp;account={{$data.Account}}&amp;repository={{$data.Repository}}">{{t "admin.browse.restore_from_it"}}</a>
         </div></td>
       </tr>
       {{end}}
     </tbody>
   </table></div>
   {{else if not $data.Err}}
-  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>No backups of {{$data.Account}} in this destination.</p></div>
+  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>{{t "admin.browse.no_backups_here" "account" $data.Account}}</p></div>
   {{end}}
 </div>
 
@@ -110,18 +110,18 @@
 <div class="cpr:panel">
   <div class="cpr:pad cpr:flex cpr:flex-wrap cpr:items-center cpr:justify-between cpr:gap-3 cpr:border-b cpr:border-base-300">
     <h2 class="cpr:section-title">{{$data.Account}} · {{short $data.Snapshot}}</h2>
-    <span class="cpr:hint cpr:mt-0">taken {{stamp $data.SnapshotAt}}</span>
+    <span class="cpr:hint cpr:mt-0">{{t "admin.browse.taken_at" "when" (stamp $data.SnapshotAt)}}</span>
   </div>
   {{if $data.Entries}}
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm">
-    <thead><tr><th>Name</th><th>Size</th><th class="cpr:text-right">&nbsp;</th></tr></thead>
+    <thead><tr><th>{{t "admin.browse.col_name"}}</th><th>{{t "admin.browse.col_size"}}</th><th class="cpr:text-right">&nbsp;</th></tr></thead>
     <tbody>
       {{/* Each parameter its own action. A prefix built with printf is
            escaped once on the way out, so "&amp;" written there arrives as
            "&amp;amp;", and a value off the query string could name
            parameters of its own. */}}
       {{if $data.Up}}
-      <tr><td colspan="3"><a class="cpr:link cpr:link-primary cpr:link-hover" href="?p=browse&amp;repository={{$data.Repository}}&amp;account={{$data.Account}}&amp;snapshot={{$data.Snapshot}}&amp;path={{$data.Up}}">↑ up one level</a></td></tr>
+      <tr><td colspan="3"><a class="cpr:link cpr:link-primary cpr:link-hover" href="?p=browse&amp;repository={{$data.Repository}}&amp;account={{$data.Account}}&amp;snapshot={{$data.Snapshot}}&amp;path={{$data.Up}}">↑ {{t "admin.browse.up_one_level"}}</a></td></tr>
       {{end}}
       {{range $data.Entries}}
       <tr>
@@ -137,7 +137,7 @@
             <input type="hidden" name="snapshot" value="{{$data.Snapshot}}">
             <input type="hidden" name="item" value="files">
             <input type="hidden" name="name" value="{{.Path}}">
-            <button class="cpr:btn cpr:btn-xs cpr:join-item">Restore this</button>
+            <button class="cpr:btn cpr:btn-xs cpr:join-item">{{t "admin.browse.restore_this"}}</button>
           </form>
         </div></td>
       </tr>
@@ -145,11 +145,10 @@
     </tbody>
   </table></div>
   <div class="cpr:pad cpr:border-t cpr:border-base-300">
-    <p class="cpr:hint cpr:mt-0">Restoring from here puts what you picked in the work
-    directory, with a download beside it in the restores log. Nothing is written back into the account.</p>
+    <p class="cpr:hint cpr:mt-0">{{t "admin.browse.restoring_here"}} {{t "admin.browse.nothing_written_back"}}</p>
   </div>
   {{else if not $data.Err}}
-  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>Nothing here.</p></div>
+  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>{{t "admin.browse.nothing_here"}}</p></div>
   {{end}}
 </div>
 {{end}}

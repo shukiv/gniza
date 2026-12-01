@@ -1,10 +1,13 @@
 package webui
 
 import (
+	"html"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/shukiv/gniza/internal/i18n"
 )
 
 // A note under a table explains one of its columns, so it has to name a
@@ -16,7 +19,7 @@ func TestANoteUnderATableNamesAColumnTheTableHas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	page := string(body)
+	page := inEnglish(string(body))
 
 	headings := map[string]bool{}
 	for _, row := range regexp.MustCompile(`<thead>.*?</thead>`).FindAllString(page, -1) {
@@ -54,4 +57,18 @@ func keysOf(set map[string]bool) []string {
 		names = append(names, name)
 	}
 	return names
+}
+
+// spokenCall is a {{t "key" ...}} or {{th "key" ...}} in a template.
+var spokenCall = regexp.MustCompile(`\{\{-?\s*th?\s+"([a-z0-9_.]+)"[^}]*\}\}`)
+
+// inEnglish is a template's source with every call for words replaced by
+// its English, escaped as the page would carry it, so a test that reads
+// the source reads the words and not the keys.
+func inEnglish(source string) string {
+	return spokenCall.ReplaceAllStringFunc(source, func(call string) string {
+		key := spokenCall.FindStringSubmatch(call)[1]
+		// A count of two reads a plural key in its usual form.
+		return html.EscapeString(i18n.T(i18n.Default, key, "count", 2))
+	})
 }

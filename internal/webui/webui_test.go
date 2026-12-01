@@ -1965,7 +1965,7 @@ func TestTheServersOwnSettingsCanBeScheduledAndRestored(t *testing.T) {
 	}
 
 	// And it is offered on the restore page as something to restore.
-	if _, page = get(t, client, "/restore"); !strings.Contains(page, "The server's own settings") {
+	if _, page = get(t, client, "/restore"); !strings.Contains(page, "The server&#39;s own settings") {
 		t.Error("the restore page does not offer the server's settings")
 	}
 }

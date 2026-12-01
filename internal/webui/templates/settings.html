@@ -2,137 +2,119 @@
 {{$data := .Data}}
 {{$tab := $data.Tab}}
 <div>
-  <h1 class="cpr:page-title">Settings</h1>
-  <p class="cpr:page-sub">How this server takes its backups.</p>
+  <h1 class="cpr:page-title">{{t "admin.settings.title"}}</h1>
+  <p class="cpr:page-sub">{{t "admin.settings.intro"}}</p>
 </div>
 {{template "settingstabs" $tab}}
 {{if eq $tab "backups"}}
 <div class="cpr:panel">
-  <div class="cpr:pad cpr:border-b cpr:border-base-300"><h2 class="cpr:section-title">How backups run</h2></div>
+  <div class="cpr:pad cpr:border-b cpr:border-base-300"><h2 class="cpr:section-title">{{t "admin.settings.backups_title"}}</h2></div>
   <div class="cpr:pad">
   <form method="post" action="?p=settings/save">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <div class="cpr:grid cpr:gap-4 cpr:md:grid-cols-2">
       <div>
-        <label class="cpr:field-label" for="hostname">This server's name</label>
+        <label class="cpr:field-label" for="hostname">{{t "admin.settings.hostname"}}</label>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="hostname" name="hostname" value="{{$data.Settings.Hostname}}">
-        <small class="cpr:help">Recorded on every backup, so you can tell whose it is.</small>
+        <small class="cpr:help">{{t "admin.settings.hostname_help"}}</small>
       </div>
       <div>
-        <label class="cpr:field-label" for="max_concurrent">Accounts backed up at once</label>
+        <label class="cpr:field-label" for="max_concurrent">{{t "admin.settings.max_concurrent"}}</label>
         <input type="number" class="cpr:input cpr:input-sm cpr:w-full" id="max_concurrent" name="max_concurrent"
                value="{{$data.Settings.MaxConcurrent}}" min="1">
-        <small class="cpr:help">Each one needs staging space of about its own size.</small>
+        <small class="cpr:help">{{t "admin.settings.max_concurrent_help"}}</small>
       </div>
       <div>
-        <label class="cpr:field-label" for="restic">restic binary</label>
+        <label class="cpr:field-label" for="restic">{{t "admin.settings.restic"}}</label>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="restic" name="restic" value="{{$data.Settings.ResticBinary}}">
       </div>
       <div>
-        <label class="cpr:field-label" for="restic_cacert">Extra CA bundle for restic</label>
+        <label class="cpr:field-label" for="restic_cacert">{{t "admin.settings.restic_cacert"}}</label>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="restic_cacert" name="restic_cacert" value="{{$data.Settings.ResticCACert}}">
-        <small class="cpr:help">Only for a backup server with a private certificate authority.</small>
+        <small class="cpr:help">{{t "admin.settings.restic_cacert_help"}}</small>
       </div>
       <div>
-        <label class="cpr:field-label" for="keep_output_days">Keep restored files for</label>
+        <label class="cpr:field-label" for="keep_output_days">{{t "admin.settings.keep_output_days"}}</label>
         <input type="number" class="cpr:input cpr:input-sm cpr:w-full" id="keep_output_days" name="keep_output_days"
                value="{{$data.KeepDays}}" min="-1">
-        <small class="cpr:help">Days. A restore leaves its files here to be collected;
-        after this they are swept. −1 keeps them until you delete them.</small>
+        <small class="cpr:help">{{t "admin.settings.keep_output_days_help"}}</small>
       </div>
       <div>
-        <label class="cpr:field-label" for="log_level">Log level</label>
+        <label class="cpr:field-label" for="log_level">{{t "admin.settings.log_level"}}</label>
         <select class="cpr:select cpr:select-sm cpr:w-full" id="log_level" name="log_level">
           {{range $data.LogLevels}}<option value="{{.}}" {{if eq . $data.Settings.LogLevel}}selected{{end}}>{{.}}</option>{{end}}
         </select>
-        <small class="cpr:help">How much the service writes to its own log, readable under
-        <a class="cpr:link cpr:link-primary cpr:link-hover" href="?p=logs&amp;tab=service">Logs → Service log</a>. Takes effect at
-        once, without a restart: <b>debug</b> is for watching something that is going wrong now,
-        and is worth turning back down afterwards.</small>
+        <small class="cpr:help">{{th "admin.settings.log_level_help" "page" (link "?p=logs&tab=service" "cpr:link cpr:link-primary cpr:link-hover" (t "admin.settings.service_log_link"))}} {{th "admin.settings.log_level_restart" "level" (strong "debug")}}</small>
       </div>
       <div>
-        <label class="cpr:field-label" for="rehearse_days">Rehearse every account's restore</label>
+        <label class="cpr:field-label" for="rehearse_days">{{t "admin.settings.rehearse_days"}}</label>
         <select class="cpr:select cpr:select-sm cpr:w-full" id="rehearse_days" name="rehearse_days">
-          <option value="7" {{if eq $data.RehearseDays 7}}selected{{end}}>Every week</option>
-          <option value="14" {{if eq $data.RehearseDays 14}}selected{{end}}>Every two weeks</option>
-          <option value="30" {{if eq $data.RehearseDays 30}}selected{{end}}>Every 30 days</option>
-          <option value="60" {{if eq $data.RehearseDays 60}}selected{{end}}>Every 60 days</option>
-          <option value="90" {{if eq $data.RehearseDays 90}}selected{{end}}>Every 90 days</option>
-          {{if $data.RehearseCustom}}<option value="{{$data.RehearseCustom}}" selected>Every {{$data.RehearseCustom}} days</option>{{end}}
-          <option value="-1" {{if eq $data.RehearseDays -1}}selected{{end}}>Only when I ask</option>
+          <option value="7" {{if eq $data.RehearseDays 7}}selected{{end}}>{{t "admin.settings.every_week"}}</option>
+          <option value="14" {{if eq $data.RehearseDays 14}}selected{{end}}>{{t "admin.settings.every_two_weeks"}}</option>
+          <option value="30" {{if eq $data.RehearseDays 30}}selected{{end}}>{{t "admin.settings.every_n_days" "days" 30}}</option>
+          <option value="60" {{if eq $data.RehearseDays 60}}selected{{end}}>{{t "admin.settings.every_n_days" "days" 60}}</option>
+          <option value="90" {{if eq $data.RehearseDays 90}}selected{{end}}>{{t "admin.settings.every_n_days" "days" 90}}</option>
+          {{if $data.RehearseCustom}}<option value="{{$data.RehearseCustom}}" selected>{{t "admin.settings.every_n_days" "days" $data.RehearseCustom}}</option>{{end}}
+          <option value="-1" {{if eq $data.RehearseDays -1}}selected{{end}}>{{t "admin.settings.when_asked"}}</option>
         </select>
-        <small class="cpr:help">A rehearsal rebuilds an account's newest backup in scratch space,
-        checks it and throws it away; the account is not touched. One runs at a time, between
-        22:00 and 06:00 by this server's clock, when nothing else is running and no schedule is
-        about to start. One that would take more than half of the free space is not started,
-        and says so in the history: rehearse that account by hand.</small>
+        <small class="cpr:help">{{t "admin.settings.rehearse_help"}}</small>
       </div>
       {{if $data.SelfServiceSetting}}
       <div>
-        <label class="cpr:field-label" for="self_service">Account holders may restore their own backups</label>
+        <label class="cpr:field-label" for="self_service">{{t "admin.settings.self_service"}}</label>
         <select class="cpr:select cpr:select-sm cpr:w-full" id="self_service" name="self_service">
-          <option value="off" {{if or (eq $data.Settings.SelfService "off") (eq $data.Settings.SelfService "")}}selected{{end}}>Nobody — the host restores for them</option>
-          <option value="all" {{if eq $data.Settings.SelfService "all"}}selected{{end}}>Every account</option>
-          <option value="packages" {{if eq $data.Settings.SelfService "packages"}}selected{{end}}>Accounts on these packages</option>
+          <option value="off" {{if or (eq $data.Settings.SelfService "off") (eq $data.Settings.SelfService "")}}selected{{end}}>{{t "admin.settings.self_service_off"}}</option>
+          <option value="all" {{if eq $data.Settings.SelfService "all"}}selected{{end}}>{{t "admin.settings.self_service_all"}}</option>
+          <option value="packages" {{if eq $data.Settings.SelfService "packages"}}selected{{end}}>{{t "admin.settings.self_service_packages"}}</option>
         </select>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full cpr:mt-2" id="self_service_packages" name="self_service_packages"
-               value="{{$data.SelfServicePackages}}" placeholder="gold, silver" aria-label="Packages">
-        <small class="cpr:help">The Backups page inside each account: its own backups, a file or folder put back,
-        a copy to download. Nothing an account sees or does there reaches another account. {{$.Panel}} has no
-        switch of its own for this, so this is it; off until you say otherwise.</small>
+               value="{{$data.SelfServicePackages}}" placeholder="gold, silver" aria-label="{{t "admin.settings.packages"}}">
+        <small class="cpr:help">{{t "admin.settings.self_service_help" "panel" $.Panel}}</small>
       </div>
       {{end}}
       <div>
-        <label class="cpr:field-label" for="deleted_account_days">Keep a deleted account's backups for</label>
+        <label class="cpr:field-label" for="deleted_account_days">{{t "admin.settings.deleted_account_days"}}</label>
         <select class="cpr:select cpr:select-sm cpr:w-full" id="deleted_account_days" name="deleted_account_days">
-          <option value="-1" {{if eq $data.DeletedPreset "-1"}}selected{{end}}>Until I remove them</option>
-          <option value="30" {{if eq $data.DeletedPreset "30"}}selected{{end}}>30 days</option>
-          <option value="90" {{if eq $data.DeletedPreset "90"}}selected{{end}}>90 days</option>
-          <option value="180" {{if eq $data.DeletedPreset "180"}}selected{{end}}>180 days</option>
-          <option value="365" {{if eq $data.DeletedPreset "365"}}selected{{end}}>A year</option>
-          <option value="custom" {{if eq $data.DeletedPreset "custom"}}selected{{end}}>Some other number of days…</option>
+          <option value="-1" {{if eq $data.DeletedPreset "-1"}}selected{{end}}>{{t "admin.settings.until_removed"}}</option>
+          <option value="30" {{if eq $data.DeletedPreset "30"}}selected{{end}}>{{t "admin.settings.n_days" "days" 30}}</option>
+          <option value="90" {{if eq $data.DeletedPreset "90"}}selected{{end}}>{{t "admin.settings.n_days" "days" 90}}</option>
+          <option value="180" {{if eq $data.DeletedPreset "180"}}selected{{end}}>{{t "admin.settings.n_days" "days" 180}}</option>
+          <option value="365" {{if eq $data.DeletedPreset "365"}}selected{{end}}>{{t "admin.settings.a_year"}}</option>
+          <option value="custom" {{if eq $data.DeletedPreset "custom"}}selected{{end}}>{{t "admin.settings.other_days"}}</option>
         </select>
         <input type="number" class="cpr:input cpr:input-sm cpr:w-full cpr:mt-2" name="deleted_account_days_custom" min="1"
-               aria-label="Days to keep a deleted account's backups"
+               aria-label="{{t "admin.settings.deleted_days_label"}}"
                value="{{$data.DeletedDays}}">
-        <small class="cpr:help">When a {{$.Panel}} account has been gone this long, its backups are
-        removed from every destination and its history here goes with them. Nothing else ever
-        removes them: retention thins a series but never empties it. The number beside the list
-        is used when you choose “some other number of days”.</small>
+        <small class="cpr:help">{{t "admin.settings.deleted_days_help" "panel" $.Panel}}</small>
       </div>
       <div>
         <label class="cpr:check">
           <input type="checkbox" class="cpr:checkbox cpr:checkbox-sm cpr:mt-0.5" name="protect_account_removal" value="1"
                  {{if $data.Settings.ProtectAccountRemoval}}checked{{end}}>
-          <span>Block unsafe {{$.Panel}} account termination
-          <small class="cpr:help">Refuse removal unless every destination promised by a full-account
-          schedule has a recent, successful and complete copy. A partial backup does not count;
-          after first enabling this, let the schedule complete a new backup.</small></span>
+          <span>{{t "admin.settings.protect_account_removal" "panel" $.Panel}}
+          <small class="cpr:help">{{t "admin.settings.protect_account_removal_help"}}</small></span>
         </label>
       </div>
       <div>
         <label class="cpr:check">
           <input type="checkbox" class="cpr:checkbox cpr:checkbox-sm cpr:mt-0.5" name="backup_on_suspension" value="1"
                  {{if $data.Settings.BackupOnSuspension}}checked{{end}}>
-          <span>Preserve accounts when {{$.Panel}} suspends them
-          <small class="cpr:help">Immediately queue the smallest set of full-account schedules
-          needed to reach every promised destination. The hook queues work and returns; it does
-          not wait for the backup to finish.</small></span>
+          <span>{{t "admin.settings.backup_on_suspension" "panel" $.Panel}}
+          <small class="cpr:help">{{t "admin.settings.backup_on_suspension_help"}}</small></span>
         </label>
       </div>
       <div>
         <label class="cpr:check">
           <input type="checkbox" class="cpr:checkbox cpr:checkbox-sm cpr:mt-0.5" name="update_check" value="1"
                  {{if not $data.Settings.NoUpdateCheck}}checked{{end}}>
-          <span>Check for new versions
-          <small class="cpr:help">Ask GitHub once a day whether a newer Gniza has been
-          released, and say so at the top of every page. It reads a version number and installs
-          nothing. This server runs {{$data.Version}}{{with $data.LastChecked}}; last asked {{.}}{{end}}{{with $data.CheckError}} — the last ask failed: {{.}}{{end}}.</small></span>
+          <span>{{t "admin.settings.update_check"}}
+          {{$checked := $data.LastChecked}}{{$failed := $data.CheckError}}
+          <small class="cpr:help">{{t "admin.settings.update_check_help"}} {{if and $checked $failed}}{{t "admin.settings.update_check_version_asked_failed" "version" $data.Version "when" $checked "error" $failed}}{{else if $checked}}{{t "admin.settings.update_check_version_asked" "version" $data.Version "when" $checked}}{{else if $failed}}{{t "admin.settings.update_check_version_failed" "version" $data.Version "error" $failed}}{{else}}{{t "admin.settings.update_check_version" "version" $data.Version}}{{end}}</small></span>
         </label>
       </div>
     </div>
     <div class="cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-3 cpr:mt-4">
-      <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit">Save</button>
+      <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit">{{t "admin.settings.save"}}</button>
     </div>
   </form>
   </div>
@@ -148,38 +130,36 @@
 <div class="cpr:panel">
   <div class="cpr:pad cpr:flex cpr:flex-wrap cpr:items-center cpr:justify-between cpr:gap-3 cpr:border-b cpr:border-base-300">
     <div>
-      <h2 class="cpr:section-title">This copy of Gniza</h2>
-      <p class="cpr:hint cpr:mt-1" data-live="gniza-version">Version
-      {{$update.Running}}{{with $update.Checked}} — asked about newer ones {{.}}{{end}}.</p>
+      <h2 class="cpr:section-title">{{t "admin.settings.this_copy"}}</h2>
+      <p class="cpr:hint cpr:mt-1" data-live="gniza-version">{{with $update.Checked}}{{t "admin.settings.version_asked" "running" $update.Running "checked" .}}{{else}}{{t "admin.settings.version" "running" $update.Running}}{{end}}</p>
     </div>
     <form method="post" action="?p=settings/update/check">
       <input type="hidden" name="csrf" value="{{.CSRF}}">
-      <button class="cpr:btn cpr:btn-sm cpr:btn-ghost" type="submit">Check now</button>
+      <button class="cpr:btn cpr:btn-sm cpr:btn-ghost" type="submit">{{t "admin.settings.check_now"}}</button>
     </form>
   </div>
   <div class="cpr:pad" data-live="upgrade">
     {{if $update.Installing}}
     <div class="cpr:alert cpr:alert-soft cpr:alert-warning" role="status" data-running="1"><div>
       <b>{{$update.Stage}}.</b>
-      <span class="cpr:hint cpr:block cpr:mt-1">This page keeps itself
-      current, including over the restart. Nothing else on this server is stopped.</span>
+      <span class="cpr:hint cpr:block cpr:mt-1">{{t "admin.settings.upgrade_progress"}}</span>
     </div></div>
     {{else if $update.Failed}}
     <div class="cpr:alert cpr:alert-soft cpr:alert-error"><div class="cpr:min-w-0">
-      <b>{{$update.Upgrade.Version}} was not installed.</b> {{$update.Upgrade.Error}}
-      This server still runs {{$update.Running}} and nothing was changed.
+      <b>{{t "admin.settings.upgrade_failed" "version" $update.Upgrade.Version}}</b> {{$update.Upgrade.Error}}
+      {{t "admin.settings.upgrade_failed_unchanged" "running" $update.Running}}
       {{with $update.Upgrade.Log}}<div class="cpr:log cpr:mt-2">{{.}}</div>{{end}}
       <form method="post" action="?p=settings/update/dismiss" class="cpr:mt-2">
         <input type="hidden" name="csrf" value="{{$.CSRF}}">
-        <button class="cpr:btn cpr:btn-sm cpr:btn-ghost" type="submit">Clear this</button>
+        <button class="cpr:btn cpr:btn-sm cpr:btn-ghost" type="submit">{{t "admin.settings.clear_this"}}</button>
       </form>
     </div></div>
     {{else if $update.Installed}}
     <div class="cpr:alert cpr:alert-soft cpr:alert-success"><div>
-      <b>{{$update.Upgrade.Version}} is installed.</b> It was {{$update.Upgrade.From}} before.
+      <b>{{t "admin.settings.upgrade_installed" "version" $update.Upgrade.Version}}</b> {{t "admin.settings.upgrade_was" "from" $update.Upgrade.From}}
       <form method="post" action="?p=settings/update/dismiss" class="cpr:mt-2">
         <input type="hidden" name="csrf" value="{{$.CSRF}}">
-        <button class="cpr:btn cpr:btn-sm cpr:btn-ghost" type="submit">Clear this</button>
+        <button class="cpr:btn cpr:btn-sm cpr:btn-ghost" type="submit">{{t "admin.settings.clear_this"}}</button>
       </form>
     </div></div>
     {{end}}
@@ -188,56 +168,45 @@
     <div class="cpr:flex cpr:flex-wrap cpr:items-start cpr:justify-between cpr:gap-4">
       <div>
         {{if $update.Dist}}
-        <b>Build {{$update.Latest}} is on the dist branch.</b>
-        <p class="cpr:hint cpr:mt-1">Built{{with $update.BuiltAt}} {{.}}{{end}},
-        and signed with the same release key as a published release. Installing downloads it,
-        checks that signature, and restarts the service. Destinations, schedules, backups and
-        history stay as they are.{{with $update.ReleaseURL}}
-        <a class="cpr:link cpr:link-primary cpr:link-hover" href="{{.}}" target="_blank" rel="noopener noreferrer">The branch</a>.{{end}}</p>
+        <b>{{t "admin.settings.dist_newer" "version" $update.Latest}}</b>
+        <p class="cpr:hint cpr:mt-1">{{with $update.BuiltAt}}{{t "admin.settings.dist_built_at" "at" .}}{{else}}{{t "admin.settings.dist_built"}}{{end}}
+        {{with $update.ReleaseURL}}
+        <a class="cpr:link cpr:link-primary cpr:link-hover" href="{{.}}" target="_blank" rel="noopener noreferrer">{{t "admin.settings.the_branch"}}</a>.{{end}}</p>
         {{else}}
-        <b>Gniza {{$update.Latest}} has been released.</b>
-        <p class="cpr:hint cpr:mt-1">Installing downloads it, checks that the
-        release key signed it, and restarts the service. Destinations, schedules, backups and
-        history stay as they are.{{with $update.ReleaseURL}}
-        <a class="cpr:link cpr:link-primary cpr:link-hover" href="{{.}}" target="_blank" rel="noopener noreferrer">What changed</a>.{{end}}</p>
+        <b>{{t "admin.settings.released" "version" $update.Latest}}</b>
+        <p class="cpr:hint cpr:mt-1">{{t "admin.settings.released_install"}}{{with $update.ReleaseURL}}
+        <a class="cpr:link cpr:link-primary cpr:link-hover" href="{{.}}" target="_blank" rel="noopener noreferrer">{{t "admin.settings.what_changed"}}</a>.{{end}}</p>
         {{end}}
       </div>
       <form method="post" action="?p=settings/update/install">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <input type="hidden" name="version" value="{{$update.Latest}}">
         <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit"
-                {{if $update.Installing}}disabled{{end}}>Install {{$update.Latest}}</button>
+                {{if $update.Installing}}disabled{{end}}>{{t "admin.settings.install" "version" $update.Latest}}</button>
       </form>
     </div>
     {{else if not $update.Installing}}
     {{if and $update.Unreleased (not $update.Dist)}}
-    <p class="cpr:hint cpr:mt-0">This copy did not come from a published
-    release{{with $update.Latest}}; the newest one is {{.}}{{end}}. A build that is not a
-    published version is never replaced from here, because whoever put it on this server is
-    the only one who knows what is in it. To go back to published releases, install one over
-    it:
+    <p class="cpr:hint cpr:mt-0">{{with $update.Latest}}{{t "admin.settings.unreleased_latest" "latest" .}}{{else}}{{t "admin.settings.unreleased"}}{{end}}
     <span class="cpr:mono">curl -fsSL
     https://github.com/shukiv/gniza/releases/latest/download/get.sh | sh</span>
-    {{with $data.CheckError}} The last ask failed: {{.}}{{end}}</p>
+    {{with $data.CheckError}} {{t "admin.settings.check_failed" "error" .}}{{end}}</p>
     {{else}}
-    <p class="cpr:hint cpr:mt-0">Nothing newer has been published{{if $update.Dist}} on the
-    dist branch{{end}}.{{with $data.CheckError}} The last ask failed: {{.}}{{end}}</p>
+    <p class="cpr:hint cpr:mt-0">{{if $update.Dist}}{{t "admin.settings.nothing_newer_dist"}}{{else}}{{t "admin.settings.nothing_newer"}}{{end}}{{with $data.CheckError}} {{t "admin.settings.check_failed" "error" .}}{{end}}</p>
     {{end}}
     {{end}}
 
     <form method="post" action="?p=settings/update/channel" class="cpr:mt-4">
       <input type="hidden" name="csrf" value="{{.CSRF}}">
-      <label class="cpr:field-label" for="update_channel">Where updates come from</label>
+      <label class="cpr:field-label" for="update_channel">{{t "admin.settings.update_channel"}}</label>
       <div class="cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-3">
         <select class="cpr:select cpr:w-auto cpr:max-w-full" id="update_channel" name="update_channel">
-          <option value="releases" {{if not $update.Dist}}selected{{end}}>Published releases</option>
-          <option value="dist" {{if $update.Dist}}selected{{end}}>The dist branch — every build, as it is made</option>
+          <option value="releases" {{if not $update.Dist}}selected{{end}}>{{t "admin.settings.releases"}}</option>
+          <option value="dist" {{if $update.Dist}}selected{{end}}>{{t "admin.settings.dist"}}</option>
         </select>
-        <button class="cpr:btn cpr:btn-sm cpr:btn-ghost" type="submit">Save</button>
+        <button class="cpr:btn cpr:btn-sm cpr:btn-ghost" type="submit">{{t "admin.settings.save"}}</button>
       </div>
-      <small class="cpr:help">Releases are versions somebody decided to publish. The dist branch is
-      whatever has just been built, signed with the same key and checked the same way — for a server
-      that follows the work rather than the releases.</small>
+      <small class="cpr:help">{{t "admin.settings.update_channel_help"}}</small>
     </form>
   </div>
 </div>
@@ -249,16 +218,15 @@
 <div class="cpr:panel">
   <div class="cpr:pad cpr:flex cpr:flex-wrap cpr:items-center cpr:justify-between cpr:gap-3 cpr:border-b cpr:border-base-300">
     <div>
-      <h2 class="cpr:section-title">Where problems are reported</h2>
-      <p class="cpr:hint cpr:mt-1">A backup that fails quietly is the same
-      as no backup at all.</p>
+      <h2 class="cpr:section-title">{{t "admin.settings.alerts_title"}}</h2>
+      <p class="cpr:hint cpr:mt-1">{{t "admin.settings.alerts_intro"}}</p>
     </div>
     <a class="cpr:btn cpr:btn-sm cpr:btn-primary" href="?p=settings&amp;addchannel=1"
-       data-dialog="add-channel">Add a channel</a>
+       data-dialog="add-channel">{{t "admin.settings.add_channel"}}</a>
   </div>
   {{if $data.Channels}}
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm">
-    <thead><tr><th>Channel</th><th>Sends</th><th>Last sent</th><th class="cpr:text-right">&nbsp;</th></tr></thead>
+    <thead><tr><th>{{t "admin.settings.col_channel"}}</th><th>{{t "admin.settings.col_sends"}}</th><th>{{t "admin.settings.col_last_sent"}}</th><th class="cpr:text-right">&nbsp;</th></tr></thead>
     <tbody>
       {{range $data.Channels}}
       <tr>
@@ -270,31 +238,31 @@
           {{if .Events}}
             {{range $i, $e := .Events}}{{if $i}}<br>{{end}}{{eventTitle $e}}{{end}}
           {{else}}
-            Anything that has gone wrong
-            <div class="cpr:sublabel">Failures, overdue accounts, stuck runs, unreachable destinations.</div>
+            {{t "admin.settings.anything_wrong"}}
+            <div class="cpr:sublabel">{{t "admin.settings.anything_wrong_help"}}</div>
           {{end}}
         </td>
         <td>
-          {{if not .Enabled}}<span class="cpr:pill cpr:badge-ghost">Off</span>
-          {{else if .LastError}}<span class="cpr:pill cpr:badge-error">Not working</span>
+          {{if not .Enabled}}<span class="cpr:pill cpr:badge-ghost">{{t "admin.settings.off"}}</span>
+          {{else if .LastError}}<span class="cpr:pill cpr:badge-error">{{t "admin.settings.not_working"}}</span>
             <div class="cpr:sublabel">{{.LastError}}</div>
           {{else if .LastSent}}{{stamp .LastSent}}<div class="cpr:sublabel">{{ago .LastSent}}</div>
-          {{else}}<span class="cpr:hint cpr:mt-0">Nothing sent yet</span>{{end}}
+          {{else}}<span class="cpr:hint cpr:mt-0">{{t "admin.settings.nothing_sent"}}</span>{{end}}
         </td>
         <td class="cpr:text-right"><div class="cpr:join cpr:justify-end">
           <form method="post" action="?p=settings/channels/test" class="cpr:contents">
             <input type="hidden" name="csrf" value="{{$.CSRF}}">
             <input type="hidden" name="id" value="{{.ID}}">
-            <button class="cpr:btn cpr:btn-xs cpr:join-item">Send a test</button>
+            <button class="cpr:btn cpr:btn-xs cpr:join-item">{{t "admin.settings.send_test"}}</button>
           </form>
           <a class="cpr:btn cpr:btn-xs cpr:join-item" href="?p=settings&amp;channel={{.ID}}"
              data-dialog="add-channel" data-dialog-fetch
-             data-dialog-title="Edit &ldquo;{{.Name}}&rdquo;">Edit</a>
+             data-dialog-title="{{t "admin.settings.edit_title" "name" .Name}}">{{t "admin.settings.edit"}}</a>
           <form method="post" action="?p=settings/channels/delete" class="cpr:contents"
-                data-confirm="Remove this channel? Nothing will be sent there.">
+                data-confirm="{{t "admin.settings.remove_channel_confirm"}}">
             <input type="hidden" name="csrf" value="{{$.CSRF}}">
             <input type="hidden" name="id" value="{{.ID}}">
-            <button class="cpr:btn cpr:btn-xs cpr:join-item cpr:btn-ghost cpr:text-error">Remove</button>
+            <button class="cpr:btn cpr:btn-xs cpr:join-item cpr:btn-ghost cpr:text-error">{{t "admin.settings.remove"}}</button>
           </form>
         </div></td>
       </tr>
@@ -303,10 +271,9 @@
   </table></div>
   {{else}}
   <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70">
-    <p class="cpr:mb-4"><b>Nothing is being told.</b><br>If a backup fails tonight, this page is the only place
-    it will say so.</p>
+    <p class="cpr:mb-4"><b>{{t "admin.settings.nothing_told"}}</b><br>{{t "admin.settings.nothing_told_help"}}</p>
     <a class="cpr:btn cpr:btn-sm cpr:btn-primary" href="?p=settings&amp;addchannel=1"
-       data-dialog="add-channel">Add a channel</a>
+       data-dialog="add-channel">{{t "admin.settings.add_channel"}}</a>
   </div>
   {{end}}
 </div>
@@ -314,25 +281,25 @@
 {{if $data.Editing}}
 <div class="cpr:panel">
   <div class="cpr:pad cpr:flex cpr:flex-wrap cpr:items-center cpr:justify-between cpr:gap-3 cpr:border-b cpr:border-base-300">
-    <h2 class="cpr:section-title">Edit &ldquo;{{$data.Editing.Name}}&rdquo;</h2>
-    <a class="cpr:btn cpr:btn-sm cpr:btn-ghost" href="?p=settings">Cancel</a>
+    <h2 class="cpr:section-title">{{t "admin.settings.edit_title" "name" $data.Editing.Name}}</h2>
+    <a class="cpr:btn cpr:btn-sm cpr:btn-ghost" href="?p=settings">{{t "admin.settings.cancel"}}</a>
   </div>
   <div class="cpr:pad" data-drawer-content>{{template "channelform" .}}</div>
 </div>
 {{else if $data.Adding}}
 <div class="cpr:panel">
   <div class="cpr:pad cpr:flex cpr:flex-wrap cpr:items-center cpr:justify-between cpr:gap-3 cpr:border-b cpr:border-base-300">
-    <h2 class="cpr:section-title">Add a channel</h2>
-    <a class="cpr:btn cpr:btn-sm cpr:btn-ghost" href="?p=settings">Cancel</a>
+    <h2 class="cpr:section-title">{{t "admin.settings.add_channel"}}</h2>
+    <a class="cpr:btn cpr:btn-sm cpr:btn-ghost" href="?p=settings">{{t "admin.settings.cancel"}}</a>
   </div>
   <div class="cpr:pad" data-drawer-content>{{template "channelform" .}}</div>
 </div>
 {{else}}
-<dialog id="add-channel" class="cpr:modal cpr:modal-end" data-sheet aria-label="Add a channel">
+<dialog id="add-channel" class="cpr:modal cpr:modal-end" data-sheet aria-label="{{t "admin.settings.add_channel"}}">
   <div class="cpr:modal-box cpr:sheet">
     <div class="cpr:flex cpr:items-center cpr:gap-3 cpr:px-5 cpr:py-4 cpr:border-b cpr:border-base-300 cpr:shrink-0">
-      <h2 class="cpr:text-lg cpr:font-semibold" data-drawer-title>Add a channel</h2>
-      <button type="button" class="cpr:btn cpr:btn-sm cpr:btn-ghost cpr:btn-square cpr:ml-auto" data-dialog-close aria-label="Close"><svg class="cpr:size-4 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <h2 class="cpr:text-lg cpr:font-semibold" data-drawer-title>{{t "admin.settings.add_channel"}}</h2>
+      <button type="button" class="cpr:btn cpr:btn-sm cpr:btn-ghost cpr:btn-square cpr:ml-auto" data-dialog-close aria-label="{{t "admin.settings.close"}}"><svg class="cpr:size-4 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <div class="cpr:flex-1 cpr:overflow-y-auto cpr:px-5 cpr:py-4" data-drawer-body>
       {{template "channelform" .}}
@@ -344,47 +311,40 @@
 
 {{if eq $tab "storage"}}
 <div class="cpr:panel">
-  <div class="cpr:pad cpr:border-b cpr:border-base-300"><h2 class="cpr:section-title">Staging</h2></div>
+  <div class="cpr:pad cpr:border-b cpr:border-base-300"><h2 class="cpr:section-title">{{t "admin.settings.staging"}}</h2></div>
   <div class="cpr:pad">
-  <p><span class="cpr:mono">{{$data.Settings.StagingRoot}}</span> — {{bytes $data.StagingFree}} free</p>
-  <p class="cpr:hint">This is where an account is assembled before it is uploaded. It needs
-  roughly as much free space as the largest account being backed up. It is deliberately
-  not editable here: the path is recorded inside every backup, and changing it would
-  strand the retention rules that keep your old backups tidy.</p>
+  <p>{{th "admin.settings.path_free" "path" (mono $data.Settings.StagingRoot) "free" (bytes $data.StagingFree)}}</p>
+  <p class="cpr:hint">{{t "admin.settings.staging_help"}}</p>
   </div>
 </div>
 
 <div class="cpr:panel">
-  <div class="cpr:pad cpr:border-b cpr:border-base-300"><h2 class="cpr:section-title">Where restores are rebuilt</h2></div>
+  <div class="cpr:pad cpr:border-b cpr:border-base-300"><h2 class="cpr:section-title">{{t "admin.settings.restore_root_title"}}</h2></div>
   <div class="cpr:pad">
-  <p><span class="cpr:mono">{{$data.RestoreRoot}}</span> — {{bytes $data.RestoreFree}} free{{if not $data.RestoreApart}} · the staging directory{{end}}</p>
-  <p class="cpr:hint">A restore of a whole account needs room for two copies of it, and a
-  rehearsal for {{if $data.PacksArchive}}two{{else}}one{{end}}. When the volume staging is on is the smallest this
-  server has, name a directory on a larger one. It has to be a place no account can reach:
-  every directory down to it belongs to root and can be written by nobody else. Backups are
-  not affected, and this path is in none of them.</p>
+  <p>{{if $data.RestoreApart}}{{th "admin.settings.path_free" "path" (mono $data.RestoreRoot) "free" (bytes $data.RestoreFree)}}{{else}}{{th "admin.settings.path_free_staging" "path" (mono $data.RestoreRoot) "free" (bytes $data.RestoreFree)}}{{end}}</p>
+  <p class="cpr:hint">{{if $data.PacksArchive}}{{t "admin.settings.restore_help_archive"}}{{else}}{{t "admin.settings.restore_help_no_archive"}}{{end}}</p>
   <form method="post" action="?p=settings/restore-root" class="cpr:flex cpr:flex-wrap cpr:items-end cpr:gap-2 cpr:mt-3">
     <input type="hidden" name="csrf" value="{{$.CSRF}}">
     <div class="cpr:min-w-0 cpr:flex-1">
-      <label class="cpr:field-label" for="restore_root">Directory</label>
+      <label class="cpr:field-label" for="restore_root">{{t "admin.settings.directory"}}</label>
       <input class="cpr:input cpr:input-sm cpr:w-full cpr:font-mono" id="restore_root" name="restore_root"
              value="{{if $data.RestoreApart}}{{$data.RestoreRoot}}{{end}}" maxlength="1024"
              placeholder="{{$data.Settings.StagingRoot}}" autocomplete="off" spellcheck="false">
-      <small class="cpr:help">Leave it empty to rebuild restores in the staging directory.</small>
+      <small class="cpr:help">{{t "admin.settings.restore_root_help"}}</small>
     </div>
-    <button class="cpr:btn cpr:btn-sm cpr:btn-primary">Save</button>
+    <button class="cpr:btn cpr:btn-sm cpr:btn-primary">{{t "admin.settings.save"}}</button>
   </form>
   </div>
 </div>
 
 <div class="cpr:panel">
   <div class="cpr:pad cpr:flex cpr:flex-wrap cpr:items-center cpr:justify-between cpr:gap-3 cpr:border-b cpr:border-base-300">
-    <h2 class="cpr:section-title">Restored files waiting to be collected</h2>
-    <span class="cpr:hint cpr:mt-0">{{bytes $data.OutputBytes}} in <span class="cpr:mono">{{$data.RestoreRoot}}</span></span>
+    <h2 class="cpr:section-title">{{t "admin.settings.outputs_title"}}</h2>
+    <span class="cpr:hint cpr:mt-0">{{th "admin.settings.outputs_in" "size" (bytes $data.OutputBytes) "path" (mono $data.RestoreRoot)}}</span>
   </div>
   {{if $data.Outputs}}
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm">
-    <thead><tr><th>What</th><th>Size</th><th>Produced</th><th class="cpr:text-right">&nbsp;</th></tr></thead>
+    <thead><tr><th>{{t "admin.settings.col_what"}}</th><th>{{t "admin.settings.col_size"}}</th><th>{{t "admin.settings.col_produced"}}</th><th class="cpr:text-right">&nbsp;</th></tr></thead>
     <tbody>
       {{range $data.Outputs}}
       <tr>
@@ -393,10 +353,10 @@
         <td class="cpr:mono cpr:whitespace-nowrap">{{stamp .At}}<div class="cpr:sublabel">{{ago .At}}</div></td>
         <td class="cpr:text-right"><div class="cpr:join cpr:justify-end">
           <form method="post" action="?p=settings/output/delete" class="cpr:contents"
-                data-confirm="Delete these restored files? The backups they came from are untouched.">
+                data-confirm="{{t "admin.settings.delete_output_confirm"}}">
             <input type="hidden" name="csrf" value="{{$.CSRF}}">
             <input type="hidden" name="key" value="{{.Key}}">
-            <button class="cpr:btn cpr:btn-xs cpr:join-item cpr:btn-ghost cpr:text-error">Delete</button>
+            <button class="cpr:btn cpr:btn-xs cpr:join-item cpr:btn-ghost cpr:text-error">{{t "admin.settings.delete"}}</button>
           </form>
         </div></td>
       </tr>
@@ -404,17 +364,15 @@
     </tbody>
   </table></div>
   <div class="cpr:pad cpr:flex cpr:flex-wrap cpr:items-center cpr:justify-between cpr:gap-3 cpr:border-t cpr:border-base-300">
-    <p class="cpr:hint cpr:mt-0">A restore leaves what it recovered here so you can
-    collect it. Deleting it here removes only the recovered copy.</p>
+    <p class="cpr:hint cpr:mt-0">{{t "admin.settings.outputs_help"}}</p>
     <form method="post" action="?p=settings/output/clear" class="cpr:inline-block cpr:align-middle"
-          data-confirm="Delete every restored file waiting here? The backups themselves are untouched.">
+          data-confirm="{{t "admin.settings.delete_all_confirm"}}">
       <input type="hidden" name="csrf" value="{{$.CSRF}}">
-      <button class="cpr:btn cpr:btn-sm cpr:btn-error cpr:btn-outline">Delete all</button>
+      <button class="cpr:btn cpr:btn-sm cpr:btn-error cpr:btn-outline">{{t "admin.settings.delete_all"}}</button>
     </form>
   </div>
   {{else}}
-  <div class="cpr:pad"><p class="cpr:hint cpr:mt-0">Nothing waiting. A restore leaves its files here
-  until you collect them, or until they are swept.</p></div>
+  <div class="cpr:pad"><p class="cpr:hint cpr:mt-0">{{t "admin.settings.outputs_empty"}}</p></div>
   {{end}}
 </div>
 {{end}}
@@ -422,44 +380,35 @@
 {{if eq $tab "backups"}}
 <div class="cpr:panel">
   <div class="cpr:pad cpr:border-b cpr:border-base-300">
-    <h2 class="cpr:section-title">What a backup contains</h2>
+    <h2 class="cpr:section-title">{{t "admin.settings.contents_title"}}</h2>
   </div>
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm">
-    <thead><tr><th>Part of the account</th><th>How it is stored</th></tr></thead>
+    <thead><tr><th>{{t "admin.settings.col_part"}}</th><th>{{t "admin.settings.col_how"}}</th></tr></thead>
     <tbody>
       <tr>
-        <td class="cpr:font-semibold">Home directory</td>
-        <td>Backed up as files, in place — every site, every mailbox.
-          <div class="cpr:sublabel">So a night that changed one file stores one file.</div></td>
+        <td class="cpr:font-semibold">{{t "admin.settings.part_home"}}</td>
+        <td>{{t "admin.settings.part_home_how"}}
+          <div class="cpr:sublabel">{{t "admin.settings.part_home_help"}}</div></td>
       </tr>
       <tr>
-        <td class="cpr:font-semibold">Databases</td>
-        <td>One plain <span class="cpr:mono">.sql</span> dump per database.
-          <div class="cpr:sublabel">Dumped by Gniza, not packed inside {{$.Panel}}'s archive: plain
-          SQL deduplicates between nights, a compressed archive does not.</div></td>
+        <td class="cpr:font-semibold">{{t "admin.settings.part_databases"}}</td>
+        <td>{{th "admin.settings.part_databases_how" "sql" (mono ".sql")}}
+          <div class="cpr:sublabel">{{t "admin.settings.part_databases_help" "panel" $.Panel}}</div></td>
       </tr>
       <tr>
-        <td class="cpr:font-semibold">Settings, DNS, SSL, mail configuration</td>
-        <td>{{$.Panel}}'s own account archive, with the home directory and databases left out of it.
-          <div class="cpr:sublabel">{{if $.Cpanel}}The same <span class="cpr:mono">cpmove</span> format
-          restorepkg reads, so a whole-account restore is a rebuild of it.{{else}}The same archive
-          {{$.Panel}}'s own restore reads, so a whole-account restore is a rebuild of it.{{end}}</div></td>
+        <td class="cpr:font-semibold">{{t "admin.settings.part_settings"}}</td>
+        <td>{{t "admin.settings.part_settings_how" "panel" $.Panel}}
+          <div class="cpr:sublabel">{{if $.Cpanel}}{{th "admin.settings.part_settings_help_cpanel" "format" (mono "cpmove")}}{{else}}{{t "admin.settings.part_settings_help" "panel" $.Panel}}{{end}}</div></td>
       </tr>
     </tbody>
   </table></div>
   <div class="cpr:pad cpr:border-t cpr:border-base-300">
     {{if $data.Monolithic}}
     <div class="cpr:alert cpr:alert-soft cpr:alert-warning"><div>
-      {{$data.Monolithic}} schedule{{if ne $data.Monolithic 1}}s{{end}} use the single-archive
-      payload, which stores a full copy of the account every night. Split is the default and
-      costs a fraction of it.
+      {{t "admin.settings.monolithic" "count" $data.Monolithic}}
     </div></div>
     {{else}}
-    <p class="cpr:hint cpr:mt-0">The three rows above are the whole account as {{$.Panel}}
-    packages it, and what differs between payload modes is how it is cut up rather than what is
-    kept.{{if $.Cpanel}} One thing cPanel itself does not carry: two-factor authentication settings
-    are not in a <span class="cpr:mono">cpmove</span> archive, so an account restored onto a
-    rebuilt server comes back with 2FA off and has to have it set up again.{{end}}</p>
+    <p class="cpr:hint cpr:mt-0">{{t "admin.settings.payload_modes" "panel" $.Panel}}{{if $.Cpanel}} {{th "admin.settings.payload_modes_cpanel" "format" (mono "cpmove")}}{{end}}</p>
     {{end}}
   </div>
 
@@ -467,13 +416,10 @@
   {{if $data.Settings.PkgacctFlags}}
   <div class="cpr:pad cpr:border-t cpr:border-base-300">
     <details>
-      <summary class="cpr:fold cpr:text-xs cpr:text-primary">How Gniza gets pkgacct to do that</summary>
-      <p class="cpr:hint">Flag names have moved between cPanel
-      releases, so they are probed when the service starts rather than assumed. Each one asks
-      pkgacct to leave a part out of <em>its</em> archive, because Gniza is storing that part
-      itself, in a form restic can deduplicate.</p>
+      <summary class="cpr:fold cpr:text-xs cpr:text-primary">{{t "admin.settings.pkgacct_title"}}</summary>
+      <p class="cpr:hint">{{t "admin.settings.pkgacct_probed"}} {{th "admin.settings.pkgacct_each" "its" (tag "em" "" (t "admin.settings.its_word"))}}</p>
       <div class="cpr:overflow-x-auto cpr:mt-3" data-tablewrap><table class="cpr:table cpr:table-sm">
-        <thead><tr><th>Capability</th><th>Flag</th><th>What it means</th></tr></thead>
+        <thead><tr><th>{{t "admin.settings.col_capability"}}</th><th>{{t "admin.settings.col_flag"}}</th><th>{{t "admin.settings.col_meaning"}}</th></tr></thead>
         <tbody>
         {{range $name, $flag := $data.Settings.PkgacctFlags}}
         <tr>
@@ -488,15 +434,12 @@
   </div>
   {{if not (index $data.Settings.PkgacctFlags "nocompress")}}
   <div class="cpr:pad cpr:border-t cpr:border-base-300">
-    <div class="cpr:border-l-4 cpr:border-warning cpr:pl-3 cpr:text-sm">This cPanel version cannot produce an uncompressed
-    archive. Single-archive backups will store a full copy every time. Use the split payload
-    mode, which is the default.</div>
+    <div class="cpr:border-l-4 cpr:border-warning cpr:pl-3 cpr:text-sm">{{t "admin.settings.nocompress"}}</div>
   </div>
   {{end}}
   {{else}}
   <div class="cpr:pad cpr:border-t cpr:border-base-300">
-    <p class="cpr:hint cpr:mt-0">pkgacct has not been probed yet. It is checked when the
-    service starts.</p>
+    <p class="cpr:hint cpr:mt-0">{{t "admin.settings.pkgacct_unprobed"}}</p>
   </div>
   {{end}}
   {{end}}
@@ -509,20 +452,14 @@
      the interface it removes. */}}
 {{if eq $tab "version"}}
 <div class="cpr:rounded-box cpr:border cpr:border-error/40 cpr:bg-error/10 cpr:px-6 cpr:py-4">
-  <h3 class="cpr:text-sm cpr:font-semibold cpr:text-error cpr:mb-1">Remove Gniza from this server</h3>
-  <p class="cpr:text-sm cpr:mb-3 cpr:max-w-[62ch]">Stops the service and unregisters {{if $.Cpanel}}the WHM plugin, the cPanel hooks{{else}}the
-  {{$.Panel}} plugin{{end}} and the account tile.
-  This page goes with it. Backups already on their destinations are not touched, and neither is
-  anything on this server outside Gniza — but nothing here will take backups afterwards.</p>
-  <p class="cpr:text-sm cpr:mb-3 cpr:max-w-[62ch]"><code class="cpr:mono">/etc/gniza/master.key</code> and
-  <code class="cpr:mono">/var/lib/gniza/state.db</code> stay, so reinstalling comes back with the
-  same destinations, schedules and history.</p>
+  <h3 class="cpr:text-sm cpr:font-semibold cpr:text-error cpr:mb-1">{{t "admin.settings.remove_title"}}</h3>
+  <p class="cpr:text-sm cpr:mb-3 cpr:max-w-[62ch]">{{if $.Cpanel}}{{t "admin.settings.remove_stops_cpanel"}}{{else}}{{t "admin.settings.remove_stops_panel" "panel" $.Panel}}{{end}} {{t "admin.settings.remove_keeps"}}</p>
+  <p class="cpr:text-sm cpr:mb-3 cpr:max-w-[62ch]">{{th "admin.settings.files_stay" "key" (tag "code" "cpr:mono" "/etc/gniza/master.key") "state" (tag "code" "cpr:mono" "/var/lib/gniza/state.db")}}</p>
   <form method="post" action="?p=settings/uninstall">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <button class="cpr:btn cpr:btn-sm cpr:btn-error cpr:btn-outline" type="submit">Remove Gniza…</button>
+    <button class="cpr:btn cpr:btn-sm cpr:btn-error cpr:btn-outline" type="submit">{{t "admin.settings.remove_button"}}</button>
   </form>
-  <p class="cpr:hint cpr:mt-3">Or in a root shell:
-  <span class="cpr:mono">sh /usr/local/share/gniza/uninstall.sh</span></p>
+  <p class="cpr:hint cpr:mt-3">{{th "admin.settings.root_shell" "command" (mono "sh /usr/local/share/gniza/uninstall.sh")}}</p>
 </div>
 {{end}}
 {{end}}
@@ -538,17 +475,17 @@
   {{with $editing}}<input type="hidden" name="id" value="{{.ID}}">{{end}}
   <div class="cpr:grid cpr:gap-4 cpr:md:grid-cols-2">
     <div>
-      <label class="cpr:field-label" for="channel_name">Name</label>
+      <label class="cpr:field-label" for="channel_name">{{t "admin.settings.channel_name"}}</label>
       <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="channel_name" name="name" required
-             placeholder="On call, Ops channel, &hellip;" value="{{$data.Field "name"}}">
-      <small class="cpr:help">Yours, so you can tell two of them apart.</small>
+             placeholder="{{t "admin.settings.channel_name_placeholder"}}" value="{{$data.Field "name"}}">
+      <small class="cpr:help">{{t "admin.settings.channel_name_help"}}</small>
     </div>
     <div>
-      <label class="cpr:field-label" for="kind">How to reach you</label>
+      <label class="cpr:field-label" for="kind">{{t "admin.settings.kind"}}</label>
       {{if $editing}}
       <input type="text" class="cpr:input cpr:input-sm cpr:w-full" value="{{kindTitle $editing.Kind}}" disabled>
       <input type="hidden" name="kind" value="{{$editing.Kind}}">
-      <small class="cpr:help">A channel's type cannot change. Remove it and add a new one instead.</small>
+      <small class="cpr:help">{{t "admin.settings.kind_locked_help"}}</small>
       {{else}}
       <select class="cpr:select cpr:select-sm cpr:w-full" id="kind" name="kind" data-type-toggle>
         {{range $data.Kinds}}
@@ -562,35 +499,33 @@
   <div data-for-type="smtp" {{if ne $data.Kind "smtp"}}hidden{{end}}>
     <div class="cpr:grid cpr:gap-4 cpr:md:grid-cols-2 cpr:mt-4">
       <div>
-        <label class="cpr:field-label" for="host">Mail server</label>
+        <label class="cpr:field-label" for="host">{{t "admin.settings.mail_server"}}</label>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="host" name="host" placeholder="smtp.example.com" value="{{$data.Field "host"}}">
       </div>
       <div>
-        <label class="cpr:field-label" for="port">Port</label>
+        <label class="cpr:field-label" for="port">{{t "admin.settings.port"}}</label>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="port" name="port" placeholder="587" value="{{$data.Field "port"}}">
-        <small class="cpr:help">587 for STARTTLS, 465 for TLS, 25 for a local relay.</small>
+        <small class="cpr:help">{{t "admin.settings.port_help"}}</small>
       </div>
       <div>
-        <label class="cpr:field-label" for="from">From</label>
+        <label class="cpr:field-label" for="from">{{t "admin.settings.from"}}</label>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="from" name="from" placeholder="gniza@example.com" value="{{$data.Field "from"}}">
       </div>
       <div>
-        <label class="cpr:field-label" for="to">To</label>
+        <label class="cpr:field-label" for="to">{{t "admin.settings.to"}}</label>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="to" name="to" placeholder="ops@example.com" value="{{$data.Field "to"}}">
-        <small class="cpr:help">Several addresses, separated by commas, if more than one person
-        should know.</small>
+        <small class="cpr:help">{{t "admin.settings.to_help"}}</small>
       </div>
       <div>
-        <label class="cpr:field-label" for="username">Username</label>
+        <label class="cpr:field-label" for="username">{{t "admin.settings.username"}}</label>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="username" name="username" autocomplete="off" value="{{$data.Field "username"}}">
-        <small class="cpr:help">Leave both blank for a relay that does not ask.</small>
+        <small class="cpr:help">{{t "admin.settings.username_help"}}</small>
       </div>
       <div>
-        <label class="cpr:field-label" for="password">Password</label>
+        <label class="cpr:field-label" for="password">{{t "admin.settings.password"}}</label>
         <input type="password" class="cpr:input cpr:input-sm cpr:w-full" id="password" name="password" autocomplete="new-password">
-        {{if $editing}}<small class="cpr:help">Blank leaves the stored one alone.</small>
-        {{else}}<small class="cpr:help">Sent only over an encrypted connection; Gniza will not
-        hand it to a server that refuses one.</small>{{end}}
+        {{if $editing}}<small class="cpr:help">{{t "admin.settings.password_help_editing"}}</small>
+        {{else}}<small class="cpr:help">{{t "admin.settings.password_help"}}</small>{{end}}
       </div>
     </div>
   </div>
@@ -598,21 +533,19 @@
   <div data-for-type="ntfy" {{if ne $data.Kind "ntfy"}}hidden{{end}}>
     <div class="cpr:grid cpr:gap-4 cpr:md:grid-cols-2 cpr:mt-4">
       <div>
-        <label class="cpr:field-label" for="topic">Topic</label>
+        <label class="cpr:field-label" for="topic">{{t "admin.settings.topic"}}</label>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="topic" name="topic" placeholder="my-server-backups" value="{{$data.Field "topic"}}">
-        <small class="cpr:help">Anyone who knows a topic on the public server can read it.
-        Choose one nobody would guess.</small>
+        <small class="cpr:help">{{t "admin.settings.topic_help"}}</small>
       </div>
       <div>
-        <label class="cpr:field-label" for="server">Server</label>
+        <label class="cpr:field-label" for="server">{{t "admin.settings.server"}}</label>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="server" name="server" placeholder="https://ntfy.sh" value="{{$data.Field "server"}}">
-        <small class="cpr:help">Blank uses ntfy.sh. Put your own here if you run one.</small>
+        <small class="cpr:help">{{t "admin.settings.server_help"}}</small>
       </div>
       <div>
-        <label class="cpr:field-label" for="ntfy_token">Access token</label>
+        <label class="cpr:field-label" for="ntfy_token">{{t "admin.settings.access_token"}}</label>
         <input type="password" class="cpr:input cpr:input-sm cpr:w-full" id="ntfy_token" name="token" autocomplete="new-password">
-        <small class="cpr:help">{{if $editing}}Blank leaves the stored one alone. {{end}}Only for
-        a topic that is protected.</small>
+        <small class="cpr:help">{{if $editing}}{{t "admin.settings.access_token_help_editing"}}{{else}}{{t "admin.settings.access_token_help"}}{{end}}</small>
       </div>
     </div>
   </div>
@@ -620,16 +553,14 @@
   <div data-for-type="telegram" {{if ne $data.Kind "telegram"}}hidden{{end}}>
     <div class="cpr:grid cpr:gap-4 cpr:md:grid-cols-2 cpr:mt-4">
       <div>
-        <label class="cpr:field-label" for="telegram_token">Bot token</label>
+        <label class="cpr:field-label" for="telegram_token">{{t "admin.settings.bot_token"}}</label>
         <input type="password" class="cpr:input cpr:input-sm cpr:w-full" id="telegram_token" name="token" autocomplete="new-password">
-        <small class="cpr:help">{{if $editing}}Blank leaves the stored one alone. {{end}}From
-        BotFather, in the form <span class="cpr:mono">123456:ABC-DEF&hellip;</span></small>
+        <small class="cpr:help">{{if $editing}}{{th "admin.settings.bot_token_help_editing" "example" (mono "123456:ABC-DEF…")}}{{else}}{{th "admin.settings.bot_token_help" "example" (mono "123456:ABC-DEF…")}}{{end}}</small>
       </div>
       <div>
-        <label class="cpr:field-label" for="chat_id">Chat</label>
+        <label class="cpr:field-label" for="chat_id">{{t "admin.settings.chat"}}</label>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="chat_id" name="chat_id" placeholder="-1001234567890" value="{{$data.Field "chat_id"}}">
-        <small class="cpr:help">The chat the bot should write in. Message the bot once first,
-        or it cannot start the conversation.</small>
+        <small class="cpr:help">{{t "admin.settings.chat_help"}}</small>
       </div>
     </div>
   </div>
@@ -637,26 +568,21 @@
   <div data-for-type="webhook" {{if ne $data.Kind "webhook"}}hidden{{end}}>
     <div class="cpr:grid cpr:gap-4 cpr:md:grid-cols-2 cpr:mt-4">
       <div>
-        <label class="cpr:field-label" for="url">URL</label>
+        <label class="cpr:field-label" for="url">{{t "admin.settings.url"}}</label>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="url" name="url" placeholder="https://hooks.slack.com/services/&hellip;" value="{{$data.Field "url"}}">
-        <small class="cpr:help">A Slack or Discord incoming webhook works as it is; anything
-        else receives the same JSON.</small>
+        <small class="cpr:help">{{t "admin.settings.url_help"}}</small>
       </div>
       <div>
-        <label class="cpr:field-label" for="webhook_token">Bearer token</label>
+        <label class="cpr:field-label" for="webhook_token">{{t "admin.settings.bearer_token"}}</label>
         <input type="password" class="cpr:input cpr:input-sm cpr:w-full" id="webhook_token" name="token" autocomplete="new-password">
-        <small class="cpr:help">{{if $editing}}Blank leaves the stored one alone. {{end}}Sent as
-        an Authorization header, for an endpoint that wants one.</small>
+        <small class="cpr:help">{{if $editing}}{{t "admin.settings.bearer_token_help_editing"}}{{else}}{{t "admin.settings.bearer_token_help"}}{{end}}</small>
       </div>
     </div>
   </div>
 
   <fieldset class="cpr:fieldset cpr:border cpr:border-base-300 cpr:rounded-box cpr:p-4 cpr:mt-6">
-    <legend class="cpr:fieldset-legend">What to send here</legend>
-    <p class="cpr:hint cpr:mt-0 cpr:mb-3">Tick nothing and this channel gets
-    everything that has gone wrong — a failed backup, an account that has stopped being backed
-    up, a run that has hung, a destination that cannot be reached. That is what most people
-    want.</p>
+    <legend class="cpr:fieldset-legend">{{t "admin.settings.events_title"}}</legend>
+    <p class="cpr:hint cpr:mt-0 cpr:mb-3">{{t "admin.settings.events_help"}}</p>
     <div class="cpr:grid cpr:gap-x-6 cpr:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
       {{range $data.Events}}
       <label class="cpr:check cpr:my-2">
@@ -669,12 +595,12 @@
 
   <label class="cpr:check cpr:mt-4">
     <input type="checkbox" class="cpr:checkbox cpr:checkbox-sm cpr:mt-0.5" name="enabled" value="1" {{if $data.Enabled}}checked{{end}}>
-    <span>Send to this channel</span>
+    <span>{{t "admin.settings.enabled"}}</span>
   </label>
 
   <div class="cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-3 cpr:mt-4">
-    <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit">Save</button>
-    <a class="cpr:btn cpr:btn-sm cpr:btn-ghost" href="?p=settings">Cancel</a>
+    <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit">{{t "admin.settings.save"}}</button>
+    <a class="cpr:btn cpr:btn-sm cpr:btn-ghost" href="?p=settings">{{t "admin.settings.cancel"}}</a>
   </div>
 </form>
 {{end}}

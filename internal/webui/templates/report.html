@@ -1,13 +1,8 @@
 {{define "content"}}
 {{$data := .Data}}
 <div>
-  <h1 class="cpr:page-title">Report a problem</h1>
-  <p class="cpr:page-sub">What went wrong, in your words. <b>File it</b> opens
-  <a class="cpr:link cpr:link-primary cpr:link-hover" href="{{$data.ReportURL}}" target="_blank" rel="noopener noreferrer">{{$data.ReportURL}}</a>
-  in a new tab with the whole report already in the form — what you typed and what this server
-  knows — and you press the tracker's own button to send it. Nothing leaves this server on its
-  own. A link cannot hold every line of a log, so <b>Download it</b> gives you the uncut report
-  as a file to attach.</p>
+  <h1 class="cpr:page-title">{{t "admin.report.title"}}</h1>
+  <p class="cpr:page-sub">{{t "admin.report.intro_what"}} {{th "admin.report.file_it_opens" "file_it" (tag "b" "" (t "admin.report.file_it_word")) "address" (link $data.ReportURL "cpr:link cpr:link-primary cpr:link-hover" $data.ReportURL)}} {{t "admin.report.intro_nothing"}} {{th "admin.report.intro_download" "button" (strong (t "admin.report.download"))}}</p>
 </div>
 
 {{if $data.Error}}
@@ -23,27 +18,23 @@
     {{end}}
     <div class="cpr:pad cpr:grid cpr:gap-4">
       <div>
-        <label class="cpr:field-label" for="report_subject">Subject</label>
+        <label class="cpr:field-label" for="report_subject">{{t "admin.report.subject"}}</label>
         <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="report_subject" name="subject" required maxlength="200"
-               value="{{$data.Subject}}" placeholder="What went wrong, in a line">
+               value="{{$data.Subject}}" placeholder="{{t "admin.report.subject_placeholder"}}">
       </div>
       <div>
-        <label class="cpr:field-label" for="report_body">What happened</label>
+        <label class="cpr:field-label" for="report_body">{{t "admin.report.body"}}</label>
         <textarea class="cpr:textarea cpr:textarea-sm cpr:w-full cpr:leading-relaxed cpr:resize-y" id="report_body" name="body" rows="8" required maxlength="20000"
-                  placeholder="What you did, what you expected, what happened instead.">{{$data.Body}}</textarea>
-        <small class="cpr:help">Filed with it: versions, this server's recent failures, its
-        settings without credentials, and the last 200 lines the service logged, cut down to what
-        a link holds. Passwords, keys and tokens are filtered out, but automatic redaction is
-        best-effort. You are the last check: the tracker shows you the whole issue before you
-        create it.</small>
+                  placeholder="{{t "admin.report.body_placeholder"}}">{{$data.Body}}</textarea>
+        <small class="cpr:help">{{t "admin.report.filed_with"}}</small>
       </div>
     </div>
     <div class="cpr:pad cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-3 cpr:border-t cpr:border-base-300">
       <span class="cpr:flex-1"></span>
-      <button class="cpr:btn cpr:btn-sm" type="submit">Show me the report</button>
-      <button class="cpr:btn cpr:btn-sm" type="submit" name="download" value="1">Download it</button>
+      <button class="cpr:btn cpr:btn-sm" type="submit">{{t "admin.report.show"}}</button>
+      <button class="cpr:btn cpr:btn-sm" type="submit" name="download" value="1">{{t "admin.report.download"}}</button>
       <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit" name="file" value="1"
-              formtarget="_blank">File it</button>
+              formtarget="_blank">{{t "admin.report.file"}}</button>
     </div>
   </form>
 </div>
@@ -51,14 +42,13 @@
 {{if $data.Preview}}
 <div class="cpr:panel cpr:mt-4">
   <div class="cpr:pad cpr:flex cpr:flex-wrap cpr:items-center cpr:justify-between cpr:gap-3 cpr:border-b cpr:border-base-300">
-    <h2 class="cpr:section-title">The report</h2>
+    <h2 class="cpr:section-title">{{t "admin.report.preview_title"}}</h2>
     <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit" name="file" value="1"
-            form="report-form" formtarget="_blank">File it</button>
+            form="report-form" formtarget="_blank">{{t "admin.report.file"}}</button>
   </div>
   <div class="cpr:pad">
-    <textarea rows="18" readonly class="cpr:textarea cpr:textarea-sm cpr:w-full cpr:font-mono cpr:text-xs" aria-label="The whole report">{{$data.Preview}}</textarea>
-    <small class="cpr:help">This is what <b>File it</b> carries, uncut. A long log is trimmed to
-    fit in a link, so attach this file to the issue when the log matters.</small>
+    <textarea rows="18" readonly class="cpr:textarea cpr:textarea-sm cpr:w-full cpr:font-mono cpr:text-xs" aria-label="{{t "admin.report.preview_label"}}">{{$data.Preview}}</textarea>
+    <small class="cpr:help">{{th "admin.report.preview_help" "file" (strong (t "admin.report.file"))}}</small>
   </div>
 </div>
 {{end}}

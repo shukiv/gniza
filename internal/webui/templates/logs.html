@@ -1,8 +1,8 @@
 {{define "content"}}
 {{$data := .Data}}
 <div>
-  <h1 class="cpr:page-title">Logs</h1>
-  <p class="cpr:page-sub">Everything Gniza has done on this server, by the kind of work it was.</p>
+  <h1 class="cpr:page-title">{{t "admin.logs.title"}}</h1>
+  <p class="cpr:page-sub">{{t "admin.logs.intro"}}</p>
 </div>
 {{template "logtabs" $data}}
 
@@ -14,44 +14,37 @@
     <input type="hidden" name="p" value="logs">
     <input type="hidden" name="tab" value="{{$data.Tab}}">
     <div>
-      <label class="cpr:field-label" for="log_q">Search the logs</label>
+      <label class="cpr:field-label" for="log_q">{{t "admin.logs.search_label"}}</label>
       <input type="search" class="cpr:input cpr:input-sm cpr:w-72 cpr:max-w-full" id="log_q" name="q" value="{{$data.Query}}"
-             placeholder="account, destination, snapshot, error">
+             placeholder="{{t "admin.logs.search_placeholder"}}">
     </div>
-    <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit">Search</button>
-    {{if $data.Query}}<a class="cpr:btn cpr:btn-sm cpr:btn-ghost" href="?p=logs&amp;tab={{$data.Tab}}">Show everything</a>{{end}}
+    <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit">{{t "admin.logs.search_button"}}</button>
+    {{if $data.Query}}<a class="cpr:btn cpr:btn-sm cpr:btn-ghost" href="?p=logs&amp;tab={{$data.Tab}}">{{t "admin.logs.show_all"}}</a>{{end}}
   </form>
   {{else}}<span></span>{{end}}
-  <button type="button" class="cpr:btn cpr:btn-sm cpr:btn-outline cpr:btn-error" data-dialog="clear-logs">Clear logs…</button>
+  <button type="button" class="cpr:btn cpr:btn-sm cpr:btn-outline cpr:btn-error" data-dialog="clear-logs">{{t "admin.logs.clear_logs"}}</button>
 </div>
 {{if and $data.Query (ne $data.Tab "service")}}
-<p class="cpr:hint cpr:mt-0 cpr:mb-3" role="status">{{index $data.Counts $data.Tab}} of {{index $data.Totals $data.Tab}} here
-match <b>{{$data.Query}}</b>. Every word has to be in the row somewhere: its account, schedule, date, destination, snapshot,
-databases, or what went wrong. The search reads everything this server remembers, not only the rows a tab shows.</p>
+<p class="cpr:hint cpr:mt-0 cpr:mb-3" role="status">{{th "admin.logs.search_matches" "shown" (index $data.Counts $data.Tab) "total" (index $data.Totals $data.Tab) "query" (strong $data.Query)}} {{t "admin.logs.search_scope"}}</p>
 {{end}}
 
 <dialog id="clear-logs" class="cpr:modal" aria-labelledby="clear-logs-title">
   <div class="cpr:modal-box cpr:w-[min(600px,calc(100vw-2rem))] cpr:max-w-none">
-    <h3 id="clear-logs-title" class="cpr:text-lg cpr:font-semibold">Clear the logs?</h3>
-    <p class="cpr:mt-2">This removes the history ticked below from this server. It cannot be undone.
-    The backups themselves are not touched: every snapshot stays at its destination and can be restored.</p>
+    <h3 id="clear-logs-title" class="cpr:text-lg cpr:font-semibold">{{t "admin.logs.clear_title"}}</h3>
+    <p class="cpr:mt-2">{{t "admin.logs.clear_intro"}}</p>
     <form method="post" action="?p=logs/clear" class="cpr:mt-3">
       <input type="hidden" name="csrf" value="{{.CSRF}}">
       <input type="hidden" name="tab" value="{{$data.Tab}}">
       <div class="cpr:grid cpr:gap-2">
-        <label class="cpr:check"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" name="kind" value="backups" checked> Backups <span class="cpr:text-base-content/60 cpr:tabular-nums">({{index $data.Totals "backups"}})</span></label>
-        <label class="cpr:check"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" name="kind" value="system" checked> System backups <span class="cpr:text-base-content/60 cpr:tabular-nums">({{index $data.Totals "system"}})</span></label>
-        <label class="cpr:check"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" name="kind" value="restores" checked> Restores <span class="cpr:text-base-content/60 cpr:tabular-nums">({{index $data.Totals "restores"}})</span></label>
-        <label class="cpr:check"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" name="kind" value="lifecycle" checked> Account events <span class="cpr:text-base-content/60 cpr:tabular-nums">({{index $data.Totals "lifecycle"}})</span></label>
+        <label class="cpr:check"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" name="kind" value="backups" checked> {{t "admin.logs.kind_backups"}} <span class="cpr:text-base-content/60 cpr:tabular-nums">({{index $data.Totals "backups"}})</span></label>
+        <label class="cpr:check"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" name="kind" value="system" checked> {{t "admin.logs.kind_system"}} <span class="cpr:text-base-content/60 cpr:tabular-nums">({{index $data.Totals "system"}})</span></label>
+        <label class="cpr:check"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" name="kind" value="restores" checked> {{t "admin.logs.kind_restores"}} <span class="cpr:text-base-content/60 cpr:tabular-nums">({{index $data.Totals "restores"}})</span></label>
+        <label class="cpr:check"><input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" name="kind" value="lifecycle" checked> {{t "admin.logs.kind_lifecycle"}} <span class="cpr:text-base-content/60 cpr:tabular-nums">({{index $data.Totals "lifecycle"}})</span></label>
       </div>
-      <p class="cpr:hint cpr:mt-3">A few rows stay, because they are more than a log: the last run and the last
-      good copy of each account at each destination, which is what the overview and termination protection read
-      to say an account is protected; the last rehearsal; a download still waiting to be collected; and anything
-      still running. A search does not narrow this: what is ticked is cleared whatever is showing. The service
-      log is the system journal's and is not cleared from here.</p>
+      <p class="cpr:hint cpr:mt-3">{{t "admin.logs.clear_keep"}}</p>
       <div class="cpr:modal-action">
-        <button type="button" class="cpr:btn cpr:btn-sm cpr:btn-ghost" data-dialog-close>Keep them</button>
-        <button type="submit" class="cpr:btn cpr:btn-sm cpr:btn-error">Clear the logs</button>
+        <button type="button" class="cpr:btn cpr:btn-sm cpr:btn-ghost" data-dialog-close>{{t "admin.logs.keep_them"}}</button>
+        <button type="submit" class="cpr:btn cpr:btn-sm cpr:btn-error">{{t "admin.logs.clear_confirm"}}</button>
       </div>
     </form>
   </div>
@@ -62,8 +55,7 @@ databases, or what went wrong. The search reads everything this server remembers
 {{else if eq $data.Tab "system"}}
 <div class="cpr:panel">
   <div class="cpr:pad">
-    <p class="cpr:hint cpr:mt-0">The server's own settings — its {{$.Panel}} configuration,
-    not any one account. A restore of these is what turns a bare machine back into this one.</p>
+    <p class="cpr:hint cpr:mt-0">{{t "admin.logs.system_intro" "panel" $.Panel}}</p>
   </div>
 </div>
 {{template "jobtable" $data.SystemTable}}
@@ -74,48 +66,47 @@ databases, or what went wrong. The search reads everything this server remembers
     <input type="hidden" name="p" value="logs">
     <input type="hidden" name="tab" value="service">
     <div>
-      <label class="cpr:field-label" for="log_level_filter">Show</label>
+      <label class="cpr:field-label" for="log_level_filter">{{t "admin.logs.show_label"}}</label>
       <select class="cpr:select cpr:select-sm cpr:w-full" id="log_level_filter" name="level">
-        {{range $log.Levels}}<option value="{{.}}" {{if eq . $log.Level}}selected{{end}}>{{.}} and above</option>{{end}}
+        {{range $log.Levels}}<option value="{{.}}" {{if eq . $log.Level}}selected{{end}}>{{t "admin.logs.level_and_above" "level" .}}</option>{{end}}
       </select>
-      <small class="cpr:help">What the service wrote, not what it was configured to write.
-      Turning the level up in <a class="cpr:link cpr:link-primary cpr:link-hover" href="?p=settings">Settings</a> is what makes
-      quieter lines exist in the first place.</small>
+      <small class="cpr:help">{{t "admin.logs.level_help"}}
+      {{th "admin.logs.level_up_hint" "settings" (link "?p=settings" "cpr:link cpr:link-primary cpr:link-hover" (t "admin.title.settings"))}}</small>
     </div>
     <div>
-      <label class="cpr:field-label" for="log_span">From</label>
+      <label class="cpr:field-label" for="log_span">{{t "admin.logs.span_label"}}</label>
       <select class="cpr:select cpr:select-sm cpr:w-full" id="log_span" name="span">
         {{range $log.Spans}}<option value="{{.Key}}" {{if .Chosen}}selected{{end}}>{{.Label}}</option>{{end}}
       </select>
     </div>
     <div>
-      <label class="cpr:field-label" for="log_size">At most</label>
+      <label class="cpr:field-label" for="log_size">{{t "admin.logs.size_label"}}</label>
       <select class="cpr:select cpr:select-sm cpr:w-full" id="log_size" name="size">
         {{range $log.Sizes}}<option value="{{.Key}}" {{if .Chosen}}selected{{end}}>{{.Label}}</option>{{end}}
       </select>
     </div>
     <div>
-      <label class="cpr:field-label" for="log_words">Containing</label>
+      <label class="cpr:field-label" for="log_words">{{t "admin.logs.words_label"}}</label>
       <input type="search" class="cpr:input cpr:input-sm cpr:w-full" id="log_words" name="q" value="{{$log.Query}}"
-             placeholder="any words">
-      <small class="cpr:help">Keeps the lines that hold every word, in any case.</small>
+             placeholder="{{t "admin.logs.words_placeholder"}}">
+      <small class="cpr:help">{{t "admin.logs.words_help"}}</small>
     </div>
     <div>
-      <label class="cpr:field-label" for="log_account">Account</label>
+      <label class="cpr:field-label" for="log_account">{{t "admin.logs.account_label"}}</label>
       <input type="text" class="cpr:input cpr:input-sm cpr:w-full" id="log_account" name="account" value="{{$log.Account}}"
-             placeholder="every account">
-      <small class="cpr:help">One account's name keeps only the lines that name it.</small>
+             placeholder="{{t "admin.logs.account_placeholder"}}">
+      <small class="cpr:help">{{t "admin.logs.account_help"}}</small>
     </div>
     <div>
       <label class="cpr:check" for="log_follow">
         <input type="checkbox" class="cpr:checkbox cpr:checkbox-sm" id="log_follow" name="follow" value="1" {{if $log.Follow}}checked{{end}}>
-        Keep up with it
+        {{t "admin.logs.follow_label"}}
       </label>
-      <small class="cpr:help">Re-reads every few seconds while you watch.</small>
+      <small class="cpr:help">{{t "admin.logs.follow_help"}}</small>
     </div>
     <div class="cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-3 cpr:self-end">
-      <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit">Show</button>
-      <a class="cpr:btn cpr:btn-sm" href="?p=logs/download&amp;level={{$log.Level}}&amp;span={{$log.Span}}&amp;account={{$log.Account}}&amp;q={{$log.Query}}">Download all of it</a>
+      <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit">{{t "admin.logs.show_button"}}</button>
+      <a class="cpr:btn cpr:btn-sm" href="?p=logs/download&amp;level={{$log.Level}}&amp;span={{$log.Span}}&amp;account={{$log.Account}}&amp;q={{$log.Query}}">{{t "admin.logs.download_all"}}</a>
     </div>
   </form>
   {{if $log.Follow}}<span data-running="1" hidden></span>{{end}}
@@ -124,55 +115,53 @@ databases, or what went wrong. The search reads everything this server remembers
     <div class="cpr:alert cpr:alert-soft cpr:alert-error cpr:mb-3" role="alert"><div>{{$log.Error}}</div></div>
     {{end}}
     <pre class="cpr:logbox" data-live="servicelog" data-live-scroll="end"
-         tabindex="0" aria-label="The service log">{{if $log.Empty}}Nothing in the log matches that. Widen the span, or lower the level.{{else}}{{$log.Text}}{{end}}</pre>
-    <small class="cpr:help">The download is the whole of what the journal still keeps for the
-    span above; the box is the tail of it. Nothing here is filtered for secrets — it is this
-    server's own log, read by root. A bug report is redacted, because that leaves the server.</small>
+         tabindex="0" aria-label="{{t "admin.logs.service_aria"}}">{{if $log.Empty}}{{t "admin.logs.service_empty"}}{{else}}{{$log.Text}}{{end}}</pre>
+    <small class="cpr:help">{{t "admin.logs.service_note"}}</small>
   </div>
 </div>
 
 {{else if eq $data.Tab "restores"}}
 <div class="cpr:panel">
-  <div class="cpr:pad cpr:border-b cpr:border-base-300"><h2 class="cpr:section-title">Restores</h2></div>
+  <div class="cpr:pad cpr:border-b cpr:border-base-300"><h2 class="cpr:section-title">{{t "admin.logs.restores_title"}}</h2></div>
   {{if $data.Restores}}
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm" data-sortable>
-    <thead><tr><th>When</th><th>Account</th><th>What</th><th>Result</th><th data-nosort>Detail</th></tr></thead>
+    <thead><tr><th>{{t "admin.logs.col_when"}}</th><th>{{t "admin.logs.col_account"}}</th><th>{{t "admin.logs.col_what"}}</th><th>{{t "admin.logs.col_result"}}</th><th data-nosort>{{t "admin.logs.col_detail"}}</th></tr></thead>
     <tbody data-live="restores">
     {{range $data.Restores}}
     <tr class="{{template "runstripe" .Status}}" {{if not .Status.Terminal}}data-running="1"{{end}}>
       <td class="cpr:mono cpr:whitespace-nowrap" data-sort="{{unix .QueuedAt}}">{{stamp .QueuedAt}}</td>
       <td class="cpr:font-semibold">{{.Account}}</td>
-      <td>{{.Parts}}{{if .Applied}} <span class="cpr:pill cpr:badge-warning">applied</span>{{end}}</td>
+      <td>{{.Parts}}{{if .Applied}} <span class="cpr:pill cpr:badge-warning">{{t "admin.logs.applied"}}</span>{{end}}</td>
       <td data-sort="{{.Status}}">{{template "runstate" .Status}}</td>
       <td>
         {{if .Detail}}<div class="cpr:mono cpr:text-xs cpr:text-base-content/70">{{.Detail}}</div>{{end}}
         {{if .Error}}<div class="cpr:text-xs">{{.Error}}</div>
         {{else if .Collectable}}
-          <a class="cpr:btn cpr:btn-xs" href="?p=download&amp;id={{.ID}}">Download</a>
+          <a class="cpr:btn cpr:btn-xs" href="?p=download&amp;id={{.ID}}">{{t "admin.logs.download"}}</a>
           <div class="cpr:sublabel cpr:mono">{{.ArchivePath}}</div>
         {{else if .ArchivePath}}
-          <div class="cpr:sublabel">no longer on this server</div>
+          <div class="cpr:sublabel">{{t "admin.logs.no_longer"}}</div>
         {{else}}<span class="cpr:mono cpr:text-xs cpr:text-base-content/70">{{.RestoredTo}}</span>{{end}}
       </td>
     </tr>
     {{end}}
     </tbody>
   </table></div>
-  {{else}}<div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>No restores or rehearsals yet.</p></div>{{end}}
+  {{else}}<div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>{{t "admin.logs.restores_empty"}}</p></div>{{end}}
 </div>
 {{else}}
 <div class="cpr:panel">
   <div class="cpr:pad cpr:border-b cpr:border-base-300">
-    <h2 class="cpr:section-title">{{$.Panel}} account lifecycle</h2>
+    <h2 class="cpr:section-title">{{t "admin.logs.lifecycle_title" "panel" $.Panel}}</h2>
   </div>
   {{if $data.Lifecycle}}
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm" data-sortable>
-    <thead><tr><th>Event</th><th>Account</th><th>Result</th><th>When</th></tr></thead>
+    <thead><tr><th>{{t "admin.logs.col_event"}}</th><th>{{t "admin.logs.col_account"}}</th><th>{{t "admin.logs.col_result"}}</th><th>{{t "admin.logs.col_when"}}</th></tr></thead>
     <tbody>
       {{range $data.Lifecycle}}
       <tr class="{{if .OK}}cpr:stripe-ok{{else}}cpr:stripe-bad{{end}}">
         <td>{{.Title}}</td>
-        <td class="cpr:font-semibold">{{if .Account}}{{.Account}}{{else}}<span class="cpr:text-base-content/70">unknown</span>{{end}}</td>
+        <td class="cpr:font-semibold">{{if .Account}}{{.Account}}{{else}}<span class="cpr:text-base-content/70">{{t "admin.logs.unknown"}}</span>{{end}}</td>
         <td data-sort="{{.Outcome}}"><span class="cpr:pill {{if .OK}}cpr:badge-success{{else}}cpr:badge-error{{end}}">{{.Outcome}}</span>
           {{if .Detail}}<div class="cpr:sublabel">{{.Detail}}</div>{{end}}</td>
         <td class="cpr:mono cpr:whitespace-nowrap" data-sort="{{unix .At}}">{{ago .When}}</td>
@@ -181,12 +170,10 @@ databases, or what went wrong. The search reads everything this server remembers
     </tbody>
   </table></div>
   <div class="cpr:pad cpr:border-t cpr:border-base-300">
-    <p class="cpr:hint cpr:mt-0">What {{$.Panel}} told Gniza as accounts were created,
-    renamed, suspended or removed. A removal that says <b>Blocked</b> is this service refusing
-    to let {{$.Panel}} delete an account it has no complete copy of.</p>
+    <p class="cpr:hint cpr:mt-0">{{th "admin.logs.lifecycle_hint" "panel" $.Panel "blocked" (strong (t "admin.logs.blocked"))}}</p>
   </div>
   {{else}}
-  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>No account lifecycle hook has reached the service yet.</p></div>
+  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>{{t "admin.logs.lifecycle_empty"}}</p></div>
   {{end}}
 </div>
 {{end}}

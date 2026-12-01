@@ -61,7 +61,7 @@ func TestAddingADestinationEndsOnItsRecoveryKey(t *testing.T) {
 	// the form is filled in -- the refusal alone landed as a message on
 	// another page, and read as the schedule simply not working.
 	_, schedulePage := get(t, client, "/schedule")
-	if !strings.Contains(schedulePage, "data-recovery-first") || !strings.Contains(schedulePage, "<strong>Spare disk</strong> is still only on this server") {
+	if !strings.Contains(schedulePage, "data-recovery-first") || !strings.Contains(schedulePage, `<b class="cpr:text-base-content">Spare disk</b> is still only on this server`) {
 		t.Error("the schedule page does not say the recovery key has to be taken off first")
 	}
 

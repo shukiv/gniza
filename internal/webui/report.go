@@ -195,7 +195,7 @@ type reportView struct {
 // JavaScript -- the thing being reported may be the reason it is off.
 func (s *Server) handleReport(w http.ResponseWriter, r *http.Request) {
 	view := s.newReportView(r.URL.Query().Get("subject"), "")
-	s.render(w, r, "report.html", "Report a problem", "", view)
+	s.render(w, r, "report.html", "admin.title.report", "", view)
 }
 
 func (s *Server) newReportView(subject, body string) reportView {
@@ -228,12 +228,12 @@ func (s *Server) handleSendReport(w http.ResponseWriter, r *http.Request) {
 	view := s.newReportView(subject, body)
 	if subject == "" || body == "" {
 		view.Error = "A report needs a subject and a description of what happened."
-		s.render(w, r, "report.html", "Report a problem", "", view)
+		s.render(w, r, "report.html", "admin.title.report", "", view)
 		return
 	}
 	if err := (bugreport.Report{Subject: subject, Body: body}).Validate(); err != nil {
 		view.Error = err.Error()
-		s.render(w, r, "report.html", "Report a problem", "", view)
+		s.render(w, r, "report.html", "admin.title.report", "", view)
 		return
 	}
 
@@ -252,7 +252,7 @@ func (s *Server) handleSendReport(w http.ResponseWriter, r *http.Request) {
 		if !valid || prepared.Report.Subject != typed.Subject || prepared.Report.Body != typed.Body {
 			view.Error = "Show the report again; the preview expired or its contents changed."
 			view.Prepared, view.Signature = "", ""
-			s.render(w, r, "report.html", "Report a problem", "", view)
+			s.render(w, r, "report.html", "admin.title.report", "", view)
 			return
 		}
 		report = prepared.Report
@@ -261,7 +261,7 @@ func (s *Server) handleSendReport(w http.ResponseWriter, r *http.Request) {
 		prepared, err := json.Marshal(preparedReport{Report: report, Expires: time.Now().Add(20 * time.Minute).Unix()})
 		if err != nil {
 			view.Error = "The report could not be prepared. Try previewing it again."
-			s.render(w, r, "report.html", "Report a problem", "", view)
+			s.render(w, r, "report.html", "admin.title.report", "", view)
 			return
 		}
 		view.Prepared = string(prepared)
@@ -290,5 +290,5 @@ func (s *Server) handleSendReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.render(w, r, "report.html", "Report a problem", "", view)
+	s.render(w, r, "report.html", "admin.title.report", "", view)
 }

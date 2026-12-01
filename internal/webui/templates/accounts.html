@@ -3,18 +3,18 @@
 <div class="cpr:flex cpr:flex-wrap cpr:items-end cpr:gap-3">
   <div class="cpr:mr-auto">
     {{if $.Choosing}}
-    <h1 class="cpr:page-title">Sources</h1>
-    <p class="cpr:page-sub">What this server backs up: folders, databases and containers, each on its own. A schedule is where more is chosen.</p>
+    <h1 class="cpr:page-title">{{t "admin.accounts.sources_title"}}</h1>
+    <p class="cpr:page-sub">{{t "admin.accounts.sources_intro"}}</p>
     {{else}}
-    <h1 class="cpr:page-title">Accounts</h1>
-    <p class="cpr:page-sub">Back up, verify or recover any account on this server.</p>
+    <h1 class="cpr:page-title">{{t "admin.accounts.title"}}</h1>
+    <p class="cpr:page-sub">{{t "admin.accounts.intro"}}</p>
     {{end}}
   </div>
   {{with $d.RunAll}}
   <form method="post" action="?p=schedule/run" class="cpr:inline-block cpr:align-middle">
     <input type="hidden" name="csrf" value="{{$.CSRF}}">
     <input type="hidden" name="id" value="{{.ID}}">
-    <button class="cpr:btn cpr:btn-sm cpr:btn-primary" title="Run {{.Name}} for every account">Back up all</button>
+    <button class="cpr:btn cpr:btn-sm cpr:btn-primary" title="{{t "admin.accounts.run_all_title" "schedule" .Name}}">{{t "admin.accounts.run_all"}}</button>
   </form>
   {{end}}
 </div>
@@ -26,20 +26,20 @@
   <div class="cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-2 cpr:px-3 cpr:py-2.5 cpr:border-b cpr:border-base-300">
     <label class="cpr:input cpr:input-sm cpr:w-64">
       <svg viewBox="0 0 24 24" class="cpr:size-4 cpr:opacity-60 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
-      <input type="search" id="filter" placeholder="{{if $.Choosing}}Filter by name or path{{else}}Filter by account or domain{{end}}" aria-label="Filter"
+      <input type="search" id="filter" placeholder="{{if $.Choosing}}{{t "admin.accounts.filter_sources"}}{{else}}{{t "admin.accounts.filter_accounts"}}{{end}}" aria-label="{{t "admin.accounts.filter_label"}}"
              autocomplete="off" data-filter="#accounts">
     </label>
     <div class="cpr:join" data-filter-state="#accounts">
-      <button type="button" class="cpr:chip" aria-pressed="true" data-state="">All {{len $d.Accounts}}</button>
-      <button type="button" class="cpr:chip" aria-pressed="false" data-state="ok">Succeeded {{$d.Protected}}</button>
-      <button type="button" class="cpr:chip" aria-pressed="false" data-state="bad">Never {{$d.Unprotected}}</button>
+      <button type="button" class="cpr:chip" aria-pressed="true" data-state="">{{t "admin.accounts.chip_all" "count" (len $d.Accounts)}}</button>
+      <button type="button" class="cpr:chip" aria-pressed="false" data-state="ok">{{t "admin.accounts.chip_ok" "count" $d.Protected}}</button>
+      <button type="button" class="cpr:chip" aria-pressed="false" data-state="bad">{{t "admin.accounts.chip_never" "count" $d.Unprotected}}</button>
     </div>
-    <span class="cpr:text-xs cpr:text-base-content/60 cpr:ml-auto">Hover a state to see what it means</span>
+    <span class="cpr:text-xs cpr:text-base-content/60 cpr:ml-auto">{{t "admin.accounts.hover_hint"}}</span>
   </div>
   <div class="cpr:overflow-x-auto" data-tablewrap>
     <table id="accounts" class="cpr:table cpr:table-sm" data-sortable>
       <thead>
-        <tr><th>{{if $.Choosing}}Source{{else}}Account{{end}}</th><th>State</th><th>Last backup</th><th>Size</th><th data-nosort>Backups</th><th class="cpr:text-right" data-nosort>&nbsp;</th></tr>
+        <tr><th>{{if $.Choosing}}{{t "admin.accounts.col_source"}}{{else}}{{t "admin.accounts.col_account"}}{{end}}</th><th>{{t "admin.accounts.col_state"}}</th><th>{{t "admin.accounts.col_last"}}</th><th>{{t "admin.accounts.col_size"}}</th><th data-nosort>{{t "admin.accounts.col_backups"}}</th><th class="cpr:text-right" data-nosort>&nbsp;</th></tr>
       </thead>
       <tbody data-live="accounts">
         {{range $d.Accounts}}
@@ -49,67 +49,65 @@
             {{with .Source}}
             {{if .Path}}<div class="cpr:sublabel cpr:mono cpr:break-all">{{.Path}}</div>{{end}}
             {{if or .MySQL .PostgreSQL}}<div class="cpr:sublabel">{{if .MySQL}}MySQL: {{range $i, $n := .MySQL}}{{if $i}}, {{end}}{{$n}}{{end}}{{end}}{{if and .MySQL .PostgreSQL}} · {{end}}{{if .PostgreSQL}}PostgreSQL: {{range $i, $n := .PostgreSQL}}{{if $i}}, {{end}}{{$n}}{{end}}{{end}}</div>{{end}}
-            {{with .Container}}<div class="cpr:sublabel" title="This source came from a container. Its description and compose file are kept beside every backup of it.">{{.Engine}} container {{.Name}}{{if .Mount}}, mounted at <span class="cpr:mono">{{.Mount}}</span>{{else}}: its description only{{end}}</div>{{end}}
+            {{with .Container}}<div class="cpr:sublabel" title="{{t "admin.accounts.container_title"}}">{{if .Mount}}{{th "admin.accounts.container_mounted" "engine" .Engine "name" .Name "mount" (mono .Mount)}}{{else}}{{t "admin.accounts.container_described" "engine" .Engine "name" .Name}}{{end}}</div>{{end}}
             {{end}}
             {{if .Missing}}<div class="cpr:sublabel cpr:text-warning"
-              title="{{if $.Choosing}}This folder was chosen, but it is not there now.{{else}}{{$.Panel}} lists this account, but nothing is at its home directory.{{end}} Its backup will fail until that is sorted out — which is better than it quietly not being backed up at all.">
-              {{if $.Choosing}}folder missing{{else}}home directory missing{{end}}</div>{{end}}</td>
+              title="{{if $.Choosing}}{{t "admin.accounts.folder_missing_title"}}{{else}}{{t "admin.accounts.home_missing_title" "panel" $.Panel}}{{end}}">
+              {{if $.Choosing}}{{t "admin.accounts.folder_missing"}}{{else}}{{t "admin.accounts.home_missing"}}{{end}}</div>{{end}}</td>
           <td class="cpr:min-w-40">{{template "accountstate" .}}{{template "jobprogress" .}}
             {{with .RemovalSafety}}<div class="cpr:sublabel" title="{{.Detail}}">
-              {{if .Allowed}}<span class="cpr:pill cpr:badge-success">Safe to terminate</span>
-              {{else}}<span class="cpr:pill cpr:badge-error">Termination blocked</span>{{end}}
+              {{if .Allowed}}<span class="cpr:pill cpr:badge-success">{{t "admin.accounts.safe_to_terminate"}}</span>
+              {{else}}<span class="cpr:pill cpr:badge-error">{{t "admin.accounts.termination_blocked"}}</span>{{end}}
             </div>{{end}}
           </td>
-          <td class="cpr:mono cpr:text-base-content/70 cpr:whitespace-nowrap" data-sort="{{unixPtr .LastBackup}}">{{if .LastBackup}}{{ago .LastBackup}}{{else}}never{{end}}</td>
+          <td class="cpr:mono cpr:text-base-content/70 cpr:whitespace-nowrap" data-sort="{{unixPtr .LastBackup}}">{{if .LastBackup}}{{ago .LastBackup}}{{else}}{{t "common.time.never"}}{{end}}</td>
           <td class="cpr:mono cpr:whitespace-nowrap" data-sort="{{.SizeBytes}}">{{if .SizeBytes}}{{bytes .SizeBytes}}{{else}}<span class="cpr:text-base-content/70">—</span>{{end}}</td>
           <td class="cpr:text-xs cpr:min-w-36">
-            {{if .Record}}<span class="cpr:tabular-nums cpr:text-base-content" title="Backups of this account that have finished, and how many of those worked.">{{.Record}}</span>
-            {{if .Failures}}<div class="cpr:sublabel">{{.Failures}} failed</div>{{end}}
+            {{if .Record}}<span class="cpr:tabular-nums cpr:text-base-content" title="{{t "admin.accounts.record_title"}}">{{.Record}}</span>
+            {{if .Failures}}<div class="cpr:sublabel">{{t "admin.accounts.failed" "count" .Failures}}</div>{{end}}
             {{else}}<span class="cpr:text-base-content/70">—</span>{{end}}
             {{if or .Stored .Took}}<div class="cpr:sublabel"
-              title="What the last backup added to the destination after deduplication, and how long the whole run took — staging the account included.">
-              {{if .Stored}}{{bytes .Stored}} stored{{end}}{{if and .Stored .Took}} · {{end}}{{if .Took}}took {{took .Took}}{{end}}</div>{{end}}
+              title="{{t "admin.accounts.stored_title"}}">
+              {{if .Stored}}{{t "admin.accounts.stored" "size" (bytes .Stored)}}{{end}}{{if and .Stored .Took}} · {{end}}{{if .Took}}{{t "admin.accounts.took" "duration" (took .Took)}}{{end}}</div>{{end}}
             {{if .Copies}}<div class="cpr:sublabel"
-              title="Backups of this account written to each destination, counted from this server's records. Retention prunes older snapshots in the repository, so open the account to see what is actually there now.">
-              {{range $i, $copy := .Copies}}{{if $i}} · {{end}}{{$copy.Written}} to {{$copy.Destination}}{{end}}</div>{{end}}
-            {{if .FreshCopies}}<div class="cpr:sublabel" title="Scheduled destinations with a successful copy inside their required freshness window.">
-              current: {{range $i, $name := .FreshCopies}}{{if $i}}, {{end}}{{$name}}{{end}}</div>{{end}}
-            {{if .MissingCopies}}<div class="cpr:sublabel cpr:text-warning" title="Scheduled destinations with no successful copy inside their required freshness window.">
-              missing recent copy: {{range $i, $name := .MissingCopies}}{{if $i}}, {{end}}{{$name}}{{end}}</div>{{end}}
+              title="{{t "admin.accounts.copies_title"}}">
+              {{range $i, $copy := .Copies}}{{if $i}} · {{end}}{{t "admin.accounts.copies_to" "count" $copy.Written "destination" $copy.Destination}}{{end}}</div>{{end}}
+            {{if .FreshCopies}}<div class="cpr:sublabel" title="{{t "admin.accounts.fresh_title"}}">
+              {{t "admin.accounts.fresh" "destinations" (join .FreshCopies ", ")}}</div>{{end}}
+            {{if .MissingCopies}}<div class="cpr:sublabel cpr:text-warning" title="{{t "admin.accounts.stale_title"}}">
+              {{t "admin.accounts.stale" "destinations" (join .MissingCopies ", ")}}</div>{{end}}
             {{if .Verified}}<div class="cpr:sublabel"
-              title="A rehearsal rebuilt this account's backup and checked what came out. It is the only thing that shows a backup restores.">
-              {{if .VerifiedOK}}verified {{ago .Verified}}
-              {{else if .VerifiedSkipped}}<span class="cpr:text-warning">rehearsed {{ago .Verified}} without
-              {{range $i, $part := .VerifiedSkipped}}{{if $i}}, {{end}}{{$part}}</span>{{end}} — the rest of
-              the account is not proved{{else}}rehearsal failed {{ago .Verified}}{{end}}</div>{{end}}
+              title="{{t "admin.accounts.verified_title"}}">
+              {{if .VerifiedOK}}{{t "admin.accounts.verified" "when" (ago .Verified)}}
+              {{else if .VerifiedSkipped}}<span class="cpr:text-warning">{{t "admin.accounts.rehearsed_without" "when" (ago .Verified) "parts" (join .VerifiedSkipped ", ")}}</span>{{else}}{{t "admin.accounts.rehearsal_failed" "when" (ago .Verified)}}{{end}}</div>{{end}}
           </td>
           <td class="cpr:text-right"><div class="cpr:flex cpr:flex-wrap cpr:justify-end cpr:gap-1.5 cpr:min-w-40 cpr:max-w-52 cpr:ml-auto">
             {{if .NeedsRemovalPreparation}}<form method="post" action="?p=accounts/prepare-removal" class="cpr:contents">
               <input type="hidden" name="csrf" value="{{$.CSRF}}">
               <input type="hidden" name="account" value="{{.User}}">
-              <button class="cpr:btn cpr:btn-xs cpr:whitespace-nowrap cpr:btn-primary" title="Queue the smallest set of full-account schedules needed before {{$.Panel}} may terminate this account." {{if .Running}}disabled{{end}}>Prepare removal</button>
+              <button class="cpr:btn cpr:btn-xs cpr:whitespace-nowrap cpr:btn-primary" title="{{t "admin.accounts.prepare_removal_title" "panel" $.Panel}}" {{if .Running}}disabled{{end}}>{{t "admin.accounts.prepare_removal"}}</button>
             </form>{{end}}
             {{if .RepairPolicyID}}<form method="post" action="?p=accounts/repair" class="cpr:contents">
               <input type="hidden" name="csrf" value="{{$.CSRF}}">
               <input type="hidden" name="account" value="{{.User}}">
               <input type="hidden" name="policy" value="{{.RepairPolicyID}}">
-              <button class="cpr:btn cpr:btn-xs cpr:whitespace-nowrap cpr:btn-primary" title="Run {{.RepairPolicyName}} now to repair the most missing scheduled copies." {{if .Running}}disabled{{end}}>Repair copies</button>
+              <button class="cpr:btn cpr:btn-xs cpr:whitespace-nowrap cpr:btn-primary" title="{{t "admin.accounts.repair_title" "schedule" .RepairPolicyName}}" {{if .Running}}disabled{{end}}>{{t "admin.accounts.repair"}}</button>
             </form>{{end}}
             <form method="post" action="?p=accounts/backup" class="cpr:contents">
               <input type="hidden" name="csrf" value="{{$.CSRF}}">
               <input type="hidden" name="account" value="{{.User}}">
-              <button class="cpr:btn cpr:btn-xs cpr:whitespace-nowrap" {{if .Running}}disabled{{end}}>Back up</button>
+              <button class="cpr:btn cpr:btn-xs cpr:whitespace-nowrap" {{if .Running}}disabled{{end}}>{{t "admin.accounts.back_up"}}</button>
             </form>
             <form method="post" action="?p=accounts/download" class="cpr:contents">
               <input type="hidden" name="csrf" value="{{$.CSRF}}">
               <input type="hidden" name="account" value="{{.User}}">
-              <button class="cpr:btn cpr:btn-xs cpr:whitespace-nowrap cpr:btn-ghost" {{if or .Running (not .LastBackup)}}disabled{{end}}>Download</button>
+              <button class="cpr:btn cpr:btn-xs cpr:whitespace-nowrap cpr:btn-ghost" {{if or .Running (not .LastBackup)}}disabled{{end}}>{{t "admin.accounts.download"}}</button>
             </form>
-            <a class="cpr:btn cpr:btn-xs cpr:whitespace-nowrap cpr:btn-ghost" href="?p=account&amp;user={{.User}}">Open</a>
-            {{if $.Choosing}}<form method="post" action="?p=accounts/remove" class="cpr:contents" data-confirm="Stop backing up {{.User}}? The backups already taken of it stay at the destinations.">
+            <a class="cpr:btn cpr:btn-xs cpr:whitespace-nowrap cpr:btn-ghost" href="?p=account&amp;user={{.User}}">{{t "admin.accounts.open"}}</a>
+            {{if $.Choosing}}<form method="post" action="?p=accounts/remove" class="cpr:contents" data-confirm="{{t "admin.accounts.remove_confirm" "name" .User}}">
               <input type="hidden" name="csrf" value="{{$.CSRF}}">
               <input type="hidden" name="account" value="{{.User}}">
-              <button class="cpr:btn cpr:btn-xs cpr:whitespace-nowrap cpr:btn-ghost cpr:text-error" title="Stop backing this up. What was already backed up stays." {{if .Running}}disabled{{end}}>Remove</button>
+              <button class="cpr:btn cpr:btn-xs cpr:whitespace-nowrap cpr:btn-ghost cpr:text-error" title="{{t "admin.accounts.remove_title"}}" {{if .Running}}disabled{{end}}>{{t "admin.accounts.remove"}}</button>
             </form>{{end}}
           </div></td>
         </tr>
@@ -118,19 +116,19 @@
     </table>
   </div>
   <div class="cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-3 cpr:px-3 cpr:py-2 cpr:border-t cpr:border-base-300 cpr:text-xs cpr:text-base-content/70">
-    <span><span class="cpr:tabular-nums" data-count-for="#accounts">{{len $d.Accounts}}</span> {{if $.Choosing}}source{{else}}account{{end}}{{if ne (len $d.Accounts) 1}}s{{end}}</span>
+    <span><span class="cpr:tabular-nums" data-count-for="#accounts">{{len $d.Accounts}}</span> {{if $.Choosing}}{{t "admin.accounts.counted_sources" "count" (len $d.Accounts)}}{{else}}{{t "admin.accounts.counted_accounts" "count" (len $d.Accounts)}}{{end}}</span>
   </div>
 </div>
 {{else if $.Choosing}}
 <div class="cpr:panel"><div class="cpr:px-4 cpr:py-8 cpr:text-center cpr:text-base-content/70">
-  <p class="cpr:mb-4"><b>Nothing is backed up yet.</b><br>
-    This server has no panel to say what an account is, so a schedule asks: folders, MySQL and PostgreSQL databases, containers and their stacks, each backed up on its own.</p>
-  <a class="cpr:btn cpr:btn-sm cpr:btn-primary" href="?p=schedule">Add a schedule and choose what it backs up</a>
+  <p class="cpr:mb-4"><b>{{t "admin.accounts.empty_sources_title"}}</b><br>
+    {{t "admin.accounts.empty_sources_body"}}</p>
+  <a class="cpr:btn cpr:btn-sm cpr:btn-primary" href="?p=schedule">{{t "admin.accounts.add_schedule"}}</a>
 </div></div>
 {{else}}
 <div class="cpr:panel"><div class="cpr:px-4 cpr:py-8 cpr:text-center cpr:text-base-content/70">
-  <p class="cpr:mb-4"><b>No {{$.Panel}} accounts found on this server.</b><br>
-    Gniza reads them from {{if $.Cpanel}}<span class="cpr:mono">/var/cpanel/users</span>{{else}}{{$.Panel}}'s own list of accounts{{end}}.</p>
+  <p class="cpr:mb-4"><b>{{t "admin.accounts.empty_accounts_title" "panel" $.Panel}}</b><br>
+    {{if $.Cpanel}}{{th "admin.accounts.read_from_path" "path" (mono "/var/cpanel/users")}}{{else}}{{t "admin.accounts.read_from_panel" "panel" $.Panel}}{{end}}</p>
 </div></div>
 {{end}}
 {{end}}

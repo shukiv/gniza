@@ -332,7 +332,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 	view.Schedules = scheduleRows(policies, view.Runs, len(accounts), time.Now())
 	view.Weakest = weakest(accounts, weakestShown)
 
-	s.render(w, r, "dashboard.html", "Overview", "dashboard", view)
+	s.render(w, r, "dashboard.html", "admin.title.overview", "dashboard", view)
 }
 
 func addCoverage(view *dashboardView, accounts []accountView) {
@@ -589,7 +589,7 @@ func (s *Server) handleRecoveryKey(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, http.StatusInternalServerError, err)
 		return
 	}
-	s.render(w, r, "destinations.html", "Backup destinations", "destinations", destinationsView{
+	s.render(w, r, "destinations.html", "admin.title.backup_destinations", "destinations", destinationsView{
 		Destinations: views,
 		Hostname:     s.engine.Settings().Hostname,
 		Revealed:     &card,
@@ -651,7 +651,7 @@ func (s *Server) revealRecovery(w http.ResponseWriter, r *http.Request, reposito
 		s.log.Error("read the destinations", "error", err)
 		return false
 	}
-	s.render(w, r, "destinations.html", "Backup destinations", "destinations", destinationsView{
+	s.render(w, r, "destinations.html", "admin.title.backup_destinations", "destinations", destinationsView{
 		Destinations: views,
 		Hostname:     s.engine.Settings().Hostname,
 		Revealed:     &card,
@@ -968,7 +968,7 @@ func (s *Server) handleDestinations(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	s.render(w, r, "destinations.html", "Backup destinations", "destinations", view)
+	s.render(w, r, "destinations.html", "admin.title.backup_destinations", "destinations", view)
 }
 
 // refuseDestination hands the form back with what went wrong and what was
@@ -1007,7 +1007,7 @@ func (s *Server) refuseDestination(w http.ResponseWriter, r *http.Request, cause
 		}
 	}
 	s.keepPreparedKey(&view)
-	s.render(w, r, "destinations.html", "Backup destinations", "destinations", view)
+	s.render(w, r, "destinations.html", "admin.title.backup_destinations", "destinations", view)
 }
 
 // keepPreparedKey shows again the key an earlier click made, when the form
@@ -1068,7 +1068,7 @@ func (s *Server) handlePrepareKey(w http.ResponseWriter, r *http.Request) {
 	view.Submitted["identity_file"] = prepared.Path
 	view.Submitted["type"] = string(destination.TypeSFTP)
 
-	s.render(w, r, "destinations.html", "Backup destinations", "destinations", view)
+	s.render(w, r, "destinations.html", "admin.title.backup_destinations", "destinations", view)
 }
 
 func (s *Server) handleAddDestination(w http.ResponseWriter, r *http.Request) {
@@ -1234,7 +1234,7 @@ func (s *Server) confirmHost(w http.ResponseWriter, r *http.Request, unconfirmed
 	}
 	view.Submitted["host_key_type"] = unconfirmed.KeyType
 	s.keepPreparedKey(&view)
-	s.render(w, r, "destinations.html", "Destinations", "destinations", view)
+	s.render(w, r, "destinations.html", "admin.title.destinations", "destinations", view)
 }
 
 // finishSFTP runs a prepared request and says what happened.
@@ -1707,7 +1707,7 @@ func (s *Server) handleSchedule(w http.ResponseWriter, r *http.Request) {
 		choose := s.chooseForSchedule(r, chooser, view.Editing)
 		view.Choose = &choose
 	}
-	s.render(w, r, "schedule.html", "Schedules", "schedule", view)
+	s.render(w, r, "schedule.html", "admin.title.schedules", "schedule", view)
 }
 
 // linesOf reads a textarea into a list, dropping blank lines and the
@@ -2593,9 +2593,9 @@ func (s *Server) handleAccounts(w http.ResponseWriter, r *http.Request) {
 			view.Unprotected++
 		}
 	}
-	title := "Accounts"
+	title := "admin.title.accounts"
 	if chooser, ok := s.engine.Chooser(); ok {
-		title = "Sources"
+		title = "admin.title.sources"
 		// The terminal chooses on this screen with forms of its own,
 		// and reads what there is to choose from here, with add=1, when
 		// a key is pressed: that costs a look at the databases and the
@@ -3364,7 +3364,7 @@ func (s *Server) handleRestore(w http.ResponseWriter, r *http.Request) {
 			view.Basket = basket
 		}
 	}
-	s.render(w, r, "restore.html", "Restore", "restore", view)
+	s.render(w, r, "restore.html", "admin.title.restore", "restore", view)
 }
 
 // fillFilePicker lists one directory of the snapshot being restored from,
@@ -3934,7 +3934,7 @@ func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 	if view.Tab == "service" {
 		view.Service = s.serviceLog(r.Context(), r)
 	}
-	s.render(w, r, "logs.html", "Logs", "logs", view)
+	s.render(w, r, "logs.html", "admin.title.logs", "logs", view)
 }
 
 func logTab(asked string) string {
@@ -3999,7 +3999,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	view.Adding = r.URL.Query().Get("addchannel") != ""
 	view.Tab = tabFor(r)
 
-	s.render(w, r, "settings.html", "Settings", "settings", view)
+	s.render(w, r, "settings.html", "admin.title.settings", "settings", view)
 }
 
 // settingsPage gathers everything the page shows. It is built in one place
@@ -4338,7 +4338,7 @@ func (s *Server) refuseChannel(w http.ResponseWriter, r *http.Request, cause err
 			}
 		}
 	}
-	s.render(w, r, "settings.html", "Settings", "settings", view)
+	s.render(w, r, "settings.html", "admin.title.settings", "settings", view)
 }
 
 // channelConfigFields is what a kind is configured with, in the order the
@@ -4657,7 +4657,7 @@ type recoverRepository struct {
 }
 
 func (s *Server) handleRecover(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "recover.html", "Restore", "restore",
+	s.render(w, r, "recover.html", "admin.title.restore", "restore",
 		s.recoverContents(r.Context(), ""))
 }
 
@@ -4723,7 +4723,7 @@ func (s *Server) handleAttach(w http.ResponseWriter, r *http.Request) {
 	case destination.TypeLocal:
 		config["root"] = strings.TrimSpace(r.PostFormValue("root"))
 	default:
-		s.render(w, r, "recover.html", "Restore", "restore",
+		s.render(w, r, "recover.html", "admin.title.restore", "restore",
 			s.recoverContents(r.Context(), "Choose where the old backups are."))
 		return
 	}
@@ -4741,7 +4741,7 @@ func (s *Server) handleAttach(w http.ResponseWriter, r *http.Request) {
 		Password:       r.PostFormValue("recovery_key"),
 	})
 	if err != nil {
-		s.render(w, r, "recover.html", "Restore", "restore",
+		s.render(w, r, "recover.html", "admin.title.restore", "restore",
 			s.recoverContents(r.Context(), err.Error()))
 		return
 	}
@@ -4982,7 +4982,7 @@ func (s *Server) handleBrowse(w http.ResponseWriter, r *http.Request) {
 		s.browseAccounts(r, &view)
 	}
 	view.Crumbs = browseCrumbs(view)
-	s.render(w, r, "browse.html", "Browse backups", "browse", view)
+	s.render(w, r, "browse.html", "admin.title.browse", "browse", view)
 }
 
 // browseAccounts lists what a repository holds, from its snapshots.

@@ -440,7 +440,7 @@ func (s *Server) nameOf(r *http.Request, chooser panel.Chooser, source panel.Sou
 // the Sources page with the reason.
 func (s *Server) refuseSource(w http.ResponseWriter, r *http.Request, cause string) {
 	if wantsData(r) {
-		s.render(w, r, "accounts.html", "Sources", "accounts", accountsView{FormError: cause})
+		s.render(w, r, "accounts.html", "admin.title.sources", "accounts", accountsView{FormError: cause})
 		return
 	}
 	s.redirect(w, r, "/accounts", "error", cause)

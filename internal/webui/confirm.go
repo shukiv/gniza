@@ -72,7 +72,7 @@ func (s *Server) askFirst(w http.ResponseWriter, r *http.Request, ask confirmati
 	if section == "" {
 		section = "restore"
 	}
-	s.render(w, r, "confirm.html", "Confirm", section, ask)
+	s.render(w, r, "confirm.html", "admin.title.confirm", section, ask)
 }
 
 // heldFields is the submitted request without the two fields the

@@ -3,7 +3,7 @@
        document. Through the browser door nothing does, so the page opens
        and closes one of its own. */ -}}
 {{if .Document}}<!doctype html>
-<html lang="en" class="cpr:bg-base-200">
+<html lang="{{.Lang}}" dir="{{.Dir}}" class="cpr:bg-base-200">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -32,85 +32,85 @@
 {{.Assets.CSS}}</style>
 
 <div class="gniza cpr:bg-base-200 cpr:text-base-content cpr:p-4 cpr:pb-16 cpr:max-md:p-0">
-  <a class="cpr:skip" href="#gniza-main">Skip to main content</a>
+  <a class="cpr:skip" href="#gniza-main">{{t "admin.layout.skip"}}</a>
   <div class="cpr:flex cpr:items-start cpr:w-full cpr:max-w-[1500px] cpr:min-h-[720px] cpr:mx-auto cpr:max-md:block cpr:max-md:min-h-0" data-shell>
     <aside class="cpr:flex cpr:flex-col cpr:w-56 cpr:shrink-0 cpr:sticky cpr:top-4 cpr:h-[calc(100vh-2rem)] cpr:min-h-[620px] cpr:p-3 cpr:bg-base-100 cpr:border cpr:border-base-300 cpr:rounded-l-box cpr:max-lg:w-20 cpr:max-lg:px-2.5 cpr:max-md:static cpr:max-md:flex-row cpr:max-md:items-center cpr:max-md:gap-2 cpr:max-md:w-full cpr:max-md:h-auto cpr:max-md:min-h-0 cpr:max-md:p-3 cpr:max-md:rounded-none" data-rail>
-      <a class="cpr:flex cpr:items-center cpr:gap-2.5 cpr:min-h-10 cpr:mb-3 cpr:px-1 cpr:text-[15px] cpr:font-semibold cpr:max-lg:justify-center cpr:max-md:mb-0 cpr:max-md:justify-start" href="?p=" aria-label="Gniza overview" data-brand>
+      <a class="cpr:flex cpr:items-center cpr:gap-2.5 cpr:min-h-10 cpr:mb-3 cpr:px-1 cpr:text-[15px] cpr:font-semibold cpr:max-lg:justify-center cpr:max-md:mb-0 cpr:max-md:justify-start" href="?p=" aria-label="{{t "admin.layout.brand_overview"}}" data-brand>
         <span class="cpr:grid cpr:size-8 cpr:shrink-0 cpr:place-items-center cpr:text-primary" aria-hidden="true" data-brand-mark><svg class="cpr:h-7 cpr:w-auto cpr:fill-current cpr:[fill-rule:evenodd]" viewBox="1.25 0.14 10.22 12.48" focusable="false"><g transform="translate(-97.367 -139.17)"><path transform="matrix(.23378 0 0 -.23378 50.654 216.38)" d="m219.89 325.53h14.261v2.3h-14.261zm0-16.189h14.261v2.3h-14.261zm-14.721 4.14h43.703v-12.881h-43.703zm14.721-18.029h14.261v-2.3h-14.261zm7.13-19.157 2.663 4.609 2.024 3.507h17.165v12.881h-43.703v-12.881h17.166l2.023-3.507zm-21.851 53.375h43.703v-12.881h-43.703z"/></g></svg></span>
         <span class="cpr:flex cpr:min-w-0 cpr:flex-col cpr:gap-px cpr:max-lg:hidden cpr:max-md:flex cpr:max-sm:hidden" data-brand-text>
           <span class="cpr:whitespace-nowrap cpr:leading-tight" data-brand-name>Gniza</span>
-          <span class="cpr:whitespace-nowrap cpr:text-[11px] cpr:font-normal cpr:leading-tight cpr:text-base-content/60" data-server>Backup. Restore. Repeat.</span>
+          <span class="cpr:whitespace-nowrap cpr:text-[11px] cpr:font-normal cpr:leading-tight cpr:text-base-content/60" data-server>{{t "admin.layout.tagline"}}</span>
         </span>
       </a>
 
       {{/* The icons are Lucide (https://lucide.dev), used under its ISC
            licence; each is inlined so the page loads nothing from outside. */}}
-      <nav aria-label="Gniza pages" class="cpr:max-md:min-w-0 cpr:max-md:flex-1 cpr:max-md:overflow-x-auto">
+      <nav aria-label="{{t "admin.layout.nav_label"}}" class="cpr:max-md:min-w-0 cpr:max-md:flex-1 cpr:max-md:overflow-x-auto">
         <ul class="cpr:menu cpr:menu-sm cpr:w-full cpr:gap-0.5 cpr:p-0 cpr:max-md:menu-horizontal cpr:max-md:flex-nowrap">
-          <li><a href="?p=" aria-label="Overview" {{if eq .Nav "dashboard"}}aria-current="page" class="cpr:menu-active"{{end}}>
-            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span class="cpr:max-lg:hidden" data-nav-text>Overview</span>
+          <li><a href="?p=" aria-label="{{t "admin.layout.overview"}}" {{if eq .Nav "dashboard"}}aria-current="page" class="cpr:menu-active"{{end}}>
+            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span class="cpr:max-lg:hidden" data-nav-text>{{t "admin.layout.overview"}}</span>
           </a></li>
-          <li><a href="?p=accounts" aria-label="{{if .Choosing}}Sources{{else}}Accounts{{end}}" {{if or (eq .Nav "accounts") (eq .Nav "account")}}aria-current="page" class="cpr:menu-active"{{end}}>
-            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg><span class="cpr:max-lg:hidden" data-nav-text>{{if .Choosing}}Sources{{else}}Accounts{{end}}</span>
+          <li><a href="?p=accounts" aria-label="{{if .Choosing}}{{t "admin.layout.sources"}}{{else}}{{t "admin.layout.accounts"}}{{end}}" {{if or (eq .Nav "accounts") (eq .Nav "account")}}aria-current="page" class="cpr:menu-active"{{end}}>
+            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg><span class="cpr:max-lg:hidden" data-nav-text>{{if .Choosing}}{{t "admin.layout.sources"}}{{else}}{{t "admin.layout.accounts"}}{{end}}</span>
           </a></li>
-          <li><a href="?p=destinations" aria-label="Destinations" {{if eq .Nav "destinations"}}aria-current="page" class="cpr:menu-active"{{end}}>
-            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg><span class="cpr:max-lg:hidden" data-nav-text>Destinations</span>
+          <li><a href="?p=destinations" aria-label="{{t "admin.layout.destinations"}}" {{if eq .Nav "destinations"}}aria-current="page" class="cpr:menu-active"{{end}}>
+            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg><span class="cpr:max-lg:hidden" data-nav-text>{{t "admin.layout.destinations"}}</span>
           </a></li>
-          <li><a href="?p=schedule" aria-label="Schedules" {{if eq .Nav "schedule"}}aria-current="page" class="cpr:menu-active"{{end}}>
-            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg><span class="cpr:max-lg:hidden" data-nav-text>Schedules</span>
+          <li><a href="?p=schedule" aria-label="{{t "admin.layout.schedules"}}" {{if eq .Nav "schedule"}}aria-current="page" class="cpr:menu-active"{{end}}>
+            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg><span class="cpr:max-lg:hidden" data-nav-text>{{t "admin.layout.schedules"}}</span>
           </a></li>
 
-          <li><a href="?p=restore" aria-label="Restore" {{if or (eq .Nav "restore") (eq .Nav "browse")}}aria-current="page" class="cpr:menu-active"{{end}}>
-            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg><span class="cpr:max-lg:hidden" data-nav-text>Restore</span>
+          <li><a href="?p=restore" aria-label="{{t "admin.layout.restore"}}" {{if or (eq .Nav "restore") (eq .Nav "browse")}}aria-current="page" class="cpr:menu-active"{{end}}>
+            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg><span class="cpr:max-lg:hidden" data-nav-text>{{t "admin.layout.restore"}}</span>
           </a></li>
-          <li><a href="?p=logs" aria-label="Logs" {{if or (eq .Nav "logs") (eq .Nav "jobs")}}aria-current="page" class="cpr:menu-active"{{end}}>
-            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg><span class="cpr:max-lg:hidden" data-nav-text>Logs</span>
+          <li><a href="?p=logs" aria-label="{{t "admin.layout.logs"}}" {{if or (eq .Nav "logs") (eq .Nav "jobs")}}aria-current="page" class="cpr:menu-active"{{end}}>
+            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg><span class="cpr:max-lg:hidden" data-nav-text>{{t "admin.layout.logs"}}</span>
           </a></li>
-          <li class="cpr:menu-title cpr:mt-3 cpr:px-2 cpr:max-lg:hidden">Server</li>
-          <li><a href="?p=settings" aria-label="Settings" {{if eq .Nav "settings"}}aria-current="page" class="cpr:menu-active"{{end}}>
-            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg><span class="cpr:max-lg:hidden" data-nav-text>Settings</span>
+          <li class="cpr:menu-title cpr:mt-3 cpr:px-2 cpr:max-lg:hidden">{{t "admin.layout.server"}}</li>
+          <li><a href="?p=settings" aria-label="{{t "admin.layout.settings"}}" {{if eq .Nav "settings"}}aria-current="page" class="cpr:menu-active"{{end}}>
+            <svg class="cpr:size-4 cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg><span class="cpr:max-lg:hidden" data-nav-text>{{t "admin.layout.settings"}}</span>
           </a></li>
         </ul>
       </nav>
 
       <div class="cpr:mt-auto cpr:grid cpr:gap-2 cpr:pt-3 cpr:border-base-300 cpr:text-xs cpr:text-base-content/70 cpr:max-lg:justify-items-center cpr:max-md:hidden" data-rail-foot>
         <div class="cpr:flex cpr:items-center cpr:gap-2.5 cpr:max-lg:flex-col" data-rail-foot-row>
-          <div class="cpr:join cpr:max-lg:join-vertical" id="theme" role="group" aria-label="Colour theme" hidden>
-            <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost cpr:join-item cpr:aria-pressed:btn-active cpr:aria-pressed:btn-neutral" data-theme-choice="system" aria-pressed="false" title="Match system">
-              <svg class="cpr:size-3.5 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg><span class="cpr:sr-only">Match system</span>
+          <div class="cpr:join cpr:max-lg:join-vertical" id="theme" role="group" aria-label="{{t "common.theme.label"}}" hidden>
+            <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost cpr:join-item cpr:aria-pressed:btn-active cpr:aria-pressed:btn-neutral" data-theme-choice="system" aria-pressed="false" title="{{t "common.theme.system_title"}}">
+              <svg class="cpr:size-3.5 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg><span class="cpr:sr-only">{{t "common.theme.system_title"}}</span>
             </button>
-            <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost cpr:join-item cpr:aria-pressed:btn-active cpr:aria-pressed:btn-neutral" data-theme-choice="light" aria-pressed="true" title="Light">
-              <svg class="cpr:size-3.5 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><span class="cpr:sr-only">Light</span>
+            <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost cpr:join-item cpr:aria-pressed:btn-active cpr:aria-pressed:btn-neutral" data-theme-choice="light" aria-pressed="true" title="{{t "common.theme.light_title"}}">
+              <svg class="cpr:size-3.5 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><span class="cpr:sr-only">{{t "common.theme.light_title"}}</span>
             </button>
-            <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost cpr:join-item cpr:aria-pressed:btn-active cpr:aria-pressed:btn-neutral" data-theme-choice="dark" aria-pressed="false" title="Dark">
-              <svg class="cpr:size-3.5 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg><span class="cpr:sr-only">Dark</span>
+            <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost cpr:join-item cpr:aria-pressed:btn-active cpr:aria-pressed:btn-neutral" data-theme-choice="dark" aria-pressed="false" title="{{t "common.theme.dark_title"}}">
+              <svg class="cpr:size-3.5 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg><span class="cpr:sr-only">{{t "common.theme.dark_title"}}</span>
             </button>
           </div>
           <span class="cpr:flex cpr:gap-0.5 cpr:ml-auto cpr:max-lg:ml-0 cpr:max-lg:flex-wrap cpr:max-lg:justify-center" data-rail-links>
             <a class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost" href="?p=report" data-dialog="report-problem"
-               title="Report a problem" aria-label="Report a problem">
+               title="{{t "admin.layout.report"}}" aria-label="{{t "admin.layout.report"}}">
               <svg class="cpr:size-4 cpr:fill-none cpr:stroke-current cpr:stroke-[1.7]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v-9"/><path d="M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z"/><path d="M14.12 3.88 16 2"/><path d="M21 21a4 4 0 0 0-3.81-4"/><path d="M21 5a4 4 0 0 1-3.55 3.97"/><path d="M22 13h-4"/><path d="M3 21a4 4 0 0 1 3.81-4"/><path d="M3 5a4 4 0 0 0 3.55 3.97"/><path d="M6 13H2"/><path d="m8 2 1.88 1.88"/><path d="M9 7.13V6a3 3 0 1 1 6 0v1.13"/></svg>
             </a>
             <a class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost" href="https://gniza.app/docs/"
                target="_blank" rel="noopener noreferrer"
-               title="Documentation" aria-label="Documentation">
+               title="{{t "admin.layout.documentation"}}" aria-label="{{t "admin.layout.documentation"}}">
               <svg class="cpr:size-4 cpr:fill-none cpr:stroke-current cpr:stroke-[1.7]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/></svg>
             </a>
             <a class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost" href="https://github.com/shukiv/gniza"
                target="_blank" rel="noopener noreferrer"
-               title="Gniza on GitHub" aria-label="Gniza on GitHub">
+               title="{{t "admin.layout.github"}}" aria-label="{{t "admin.layout.github"}}">
               {{/* The octocat is a filled shape: stroked, it grows an outline round every tooth. */}}
               <svg class="cpr:size-4 cpr:fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.7a10.3 10.3 0 0 0-3.26 20.07c.52.1.7-.22.7-.5v-1.9c-2.87.62-3.47-1.22-3.47-1.22-.47-1.2-1.15-1.51-1.15-1.51-.94-.64.07-.63.07-.63 1.04.07 1.58 1.07 1.58 1.07.92 1.58 2.42 1.12 3.01.86.1-.67.36-1.12.66-1.38-2.29-.26-4.7-1.15-4.7-5.1 0-1.13.4-2.05 1.06-2.77-.1-.26-.46-1.3.1-2.72 0 0 .87-.28 2.85 1.06a9.9 9.9 0 0 1 5.19 0c1.98-1.34 2.85-1.06 2.85-1.06.56 1.42.2 2.46.1 2.72.66.72 1.06 1.64 1.06 2.77 0 3.96-2.42 4.83-4.72 5.09.37.32.7.95.7 1.92v2.85c0 .28.19.6.71.5A10.3 10.3 0 0 0 12 1.7Z"/></svg>
             </a>
             {{if .Document}}<form method="post" action="?p=logout" class="cpr:contents">
               <input type="hidden" name="csrf" value="{{.CSRF}}">
-              <button type="submit" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost" title="Sign out" aria-label="Sign out">
+              <button type="submit" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost" title="{{t "admin.layout.sign_out"}}" aria-label="{{t "admin.layout.sign_out"}}">
                 <svg class="cpr:size-4 cpr:fill-none cpr:stroke-current cpr:stroke-[1.7]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>
               </button>
             </form>{{end}}
           </span>
         </div>
-        <p class="cpr:flex cpr:flex-wrap cpr:gap-1 cpr:min-w-0 cpr:max-w-full cpr:text-[11px] cpr:font-mono cpr:tabular-nums cpr:break-words cpr:max-lg:justify-center cpr:max-lg:text-center" data-rail-version><span>Version</span> <bdi>{{.RunningVersion}}</bdi></p>
+        <p class="cpr:flex cpr:flex-wrap cpr:gap-1 cpr:min-w-0 cpr:max-w-full cpr:text-[11px] cpr:font-mono cpr:tabular-nums cpr:break-words cpr:max-lg:justify-center cpr:max-lg:text-center" data-rail-version><span>{{t "admin.layout.version"}}</span> <bdi>{{.RunningVersion}}</bdi></p>
       </div>
     </aside>
 
@@ -118,11 +118,11 @@
       <main id="gniza-main" tabindex="-1" class="cpr:flex cpr:flex-col cpr:gap-4 cpr:max-w-[1320px] cpr:mx-auto cpr:px-4 cpr:pt-4 cpr:pb-16 cpr:max-md:px-4 cpr:max-md:pt-5 cpr:max-md:pb-20">
         {{with .Update}}<div class="cpr:alert cpr:alert-soft cpr:alert-warning" role="status">
           <div>
-            <b>Gniza {{.Version}} has been released.</b>
-            This server runs {{.Current}}.
-            {{if .URL}}<a class="cpr:link cpr:link-hover" href="{{.URL}}" target="_blank" rel="noopener noreferrer">What changed</a>.{{end}}
-            <a class="cpr:link cpr:link-hover" href="?p=settings">Install it from Settings</a>.
-            <span class="cpr:hint cpr:block cpr:mt-1">Installing keeps your destinations, schedules and history, and restarts the service. Settings can turn this check off.</span>
+            <b>{{t "admin.layout.update_released" "version" .Version}}</b>
+            {{t "admin.layout.update_runs" "current" .Current}}
+            {{if .URL}}<a class="cpr:link cpr:link-hover" href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{t "admin.layout.update_what_changed"}}</a>.{{end}}
+            <a class="cpr:link cpr:link-hover" href="?p=settings">{{t "admin.layout.update_install"}}</a>.
+            <span class="cpr:hint cpr:block cpr:mt-1">{{t "admin.layout.update_keeps"}} {{t "admin.layout.update_can_turn_off"}}</span>
           </div>
         </div>{{end}}
         {{with .Flash}}<div class="cpr:alert cpr:alert-soft {{if eq .Kind "ok"}}cpr:alert-success{{else if eq .Kind "warn"}}cpr:alert-warning{{else}}cpr:alert-error{{end}}">
@@ -133,7 +133,7 @@
         <div class="cpr:alert cpr:alert-soft cpr:alert-info" role="status" data-running="1">
           <div class="cpr:min-w-0">
             {{template "runningnow" .Running}}
-            <span class="cpr:hint cpr:block cpr:mt-1">One account is worked on at a time; anything else asked for is waiting its turn.</span>
+            <span class="cpr:hint cpr:block cpr:mt-1">{{t "admin.layout.running_wait"}}</span>
           </div>
         </div>
         {{end}}
@@ -149,34 +149,34 @@
         aria-labelledby="report-problem-title" aria-describedby="report-problem-intro">
   <div class="cpr:modal-box cpr:w-[min(640px,calc(100vw-2rem))] cpr:max-w-none cpr:p-0 cpr:flex cpr:flex-col">
     <div class="cpr:flex cpr:items-center cpr:justify-between cpr:gap-3 cpr:px-6 cpr:py-4 cpr:border-b cpr:border-base-300 cpr:shrink-0">
-      <h2 id="report-problem-title" class="cpr:text-lg cpr:font-semibold">Report a problem</h2>
-      <button type="button" class="cpr:btn cpr:btn-ghost cpr:btn-square" data-dialog-close aria-label="Close report dialog">
+      <h2 id="report-problem-title" class="cpr:text-lg cpr:font-semibold">{{t "admin.layout.report"}}</h2>
+      <button type="button" class="cpr:btn cpr:btn-ghost cpr:btn-square" data-dialog-close aria-label="{{t "admin.layout.dialog_close"}}">
         <svg class="cpr:size-5 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
     </div>
     <div class="cpr:p-6 cpr:overflow-auto cpr:min-h-0">
-      <p id="report-problem-intro" class="cpr:mb-6 cpr:text-base-content/70">Tell us what went wrong. The next page shows you the whole report and hands it to you to file.</p>
+      <p id="report-problem-intro" class="cpr:mb-6 cpr:text-base-content/70">{{t "admin.layout.dialog_intro_1"}} {{t "admin.layout.dialog_intro_2"}}</p>
       <form method="post" action="?p=report/send">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
         <div class="cpr:grid cpr:gap-4">
           <div>
-            <label class="cpr:field-label" for="sheet_report_subject">Subject</label>
+            <label class="cpr:field-label" for="sheet_report_subject">{{t "admin.layout.subject"}}</label>
             <input type="text" class="cpr:input cpr:w-full" id="sheet_report_subject" name="subject" required maxlength="200"
-                   placeholder="A short summary of the problem">
+                   placeholder="{{t "admin.layout.subject_placeholder"}}">
           </div>
           <div>
-            <label class="cpr:field-label" for="sheet_report_body">What happened</label>
+            <label class="cpr:field-label" for="sheet_report_body">{{t "admin.layout.what_happened"}}</label>
             <textarea class="cpr:textarea cpr:w-full cpr:min-h-40 cpr:leading-relaxed cpr:resize-y" id="sheet_report_body" name="body" rows="7" required maxlength="20000"
                       aria-describedby="report-problem-privacy"
-                      placeholder="What did you do? What did you expect? What happened instead?"></textarea>
+                      placeholder="{{t "admin.layout.what_happened_placeholder"}}"></textarea>
           </div>
         </div>
-        <p id="report-problem-privacy" class="cpr:my-4 cpr:p-3 cpr:rounded-box cpr:border cpr:border-base-300 cpr:bg-base-200 cpr:text-[13px] cpr:leading-relaxed cpr:text-base-content/70">Filed with it: versions, recent failures, selected settings and recent service logs. Automatic redaction is best-effort; the tracker shows you the whole issue before you create it.</p>
+        <p id="report-problem-privacy" class="cpr:my-4 cpr:p-3 cpr:rounded-box cpr:border cpr:border-base-300 cpr:bg-base-200 cpr:text-[13px] cpr:leading-relaxed cpr:text-base-content/70">{{t "admin.layout.privacy_1"}} {{t "admin.layout.privacy_2"}}</p>
         <div class="cpr:flex cpr:flex-wrap cpr:justify-end cpr:gap-2">
-          <a class="cpr:btn cpr:btn-sm cpr:btn-ghost" href="?p=report">Open full page</a>
-          <button class="cpr:btn cpr:btn-sm" type="submit">Show me the report</button>
+          <a class="cpr:btn cpr:btn-sm cpr:btn-ghost" href="?p=report">{{t "admin.layout.open_full_page"}}</a>
+          <button class="cpr:btn cpr:btn-sm" type="submit">{{t "admin.layout.show_report"}}</button>
           <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit" name="file" value="1"
-                  formtarget="_blank">File it</button>
+                  formtarget="_blank">{{t "admin.layout.file_it"}}</button>
         </div>
       </form>
     </div>

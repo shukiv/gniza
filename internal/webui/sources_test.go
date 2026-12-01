@@ -591,7 +591,7 @@ func TestADatabaseUserTickedIsKeptWithItsDatabases(t *testing.T) {
 	page := getPage(handler, "/schedule", false).Body.String()
 	for _, want := range []string{
 		`name="mysql_user" value="shop_app@localhost" aria-label="shop_app@localhost" checked data-needs="shop"`,
-		`aria-label="root@localhost is the server's own user"`,
+		`aria-label="root@localhost is the server&#39;s own user"`,
 		`<h4 class="cpr:section-title cpr:mt-0 cpr:mb-2">Databases</h4>`,
 		`<h4 class="cpr:section-title cpr:mt-0 cpr:mb-2">Users</h4>`,
 		`data-tick-all aria-label="Tick every user"`,
@@ -649,7 +649,7 @@ func TestAPostgreSQLRoleTickedIsKeptWithItsDatabase(t *testing.T) {
 		`name="postgresql" value="erp" aria-label="erp" checked`,
 		`<tr data-db="erp">`,
 		`name="postgresql_user" value="erp_owner" aria-label="erp_owner" checked data-needs="erp"`,
-		`aria-label="postgres is the server's own role"`,
+		`aria-label="postgres is the server&#39;s own role"`,
 		`data-tick-all aria-label="Tick every role"`,
 		`title="Authenticates with scram-sha-256">scram-sha-256</span>`,
 		`<span class="cpr:mono">erp</span> <span class="cpr:text-base-content/60">OWNER</span>`,

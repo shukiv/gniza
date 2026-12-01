@@ -143,6 +143,7 @@ func newEngineOnPanel(t *testing.T, store *nodestore.Store, root string,
 	if err != nil {
 		t.Fatalf("node.New: %v", err)
 	}
+	t.Cleanup(engine.Close)
 	return engine
 }
 
@@ -548,6 +549,7 @@ func newEngineWithExec(t *testing.T, store *nodestore.Store, root string, exec r
 	if err != nil {
 		t.Fatalf("node.New: %v", err)
 	}
+	t.Cleanup(engine.Close)
 	return engine
 }
 

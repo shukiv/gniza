@@ -86,6 +86,9 @@ func runStandalone(ctx context.Context, cfg config, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	// Runs before the store closes, which is deferred above: the update
+	// check and an upgrade's download write to it.
+	defer engine.Close()
 	// The stored level is what the operator last chose, and the flag is
 	// what the unit file says. The stored one wins: it is the newer of the
 	// two, and it is the one they can change without editing a unit.

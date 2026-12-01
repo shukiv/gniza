@@ -1,6 +1,7 @@
 package node_test
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -33,6 +34,7 @@ func TestStartUpgradeOnlyInstallsTheReleaseItWasToldAbout(t *testing.T) {
 		t.Fatal(err)
 	}
 	engine := newEngine(t, store, root)
+	defer engine.Close()
 
 	was := agent.Version
 	agent.Version = "v1.2.3"
@@ -83,6 +85,7 @@ func TestStartUpgradeWaitsForABackupThatIsRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	engine := newEngine(t, store, root)
+	defer engine.Close()
 
 	was := agent.Version
 	agent.Version = "v1.2.3"
@@ -212,6 +215,7 @@ func TestTheDistChannelIsOrderedByCommit(t *testing.T) {
 		t.Fatal(err)
 	}
 	engine := newEngine(t, store, root)
+	defer engine.Close()
 
 	wasVersion, wasBuilt := agent.Version, agent.BuiltAt
 	agent.Version = "v0.1.0-18-gabc1234"
@@ -272,6 +276,7 @@ func TestAVersionThatNamesTheDirectoryAboveIsNotInstalled(t *testing.T) {
 		t.Fatal(err)
 	}
 	engine := newEngine(t, store, root)
+	defer engine.Close()
 
 	was := agent.Version
 	agent.Version = "v1.2.3-4-gabc1234"
@@ -322,6 +327,7 @@ func TestAnUpgradeIsRefusedWhereTheReleaseCarriesNoPackageForThisPanel(t *testin
 	}
 	engine := newEngineOnPanel(t, store, root,
 		unknownPanelFake{&cpanel.Fake{Root: filepath.Join(root, "cpanel")}})
+	defer engine.Close()
 
 	was := agent.Version
 	agent.Version = "v1.2.3"
@@ -405,5 +411,39 @@ func TestTheWrapperRunsTheInstallerThatWasUnpacked(t *testing.T) {
 	}
 	if strings.TrimSpace(string(status)) == "0" {
 		t.Error("a release that unpacked no installer was recorded as installed")
+	}
+}
+
+// TestCloseWaitsForTheUpdateCheckItStarted: the daily check writes its
+// answer to the store from a goroutine of its own. Close must not return
+// before that write, or the test would finish, and the store close after
+// it, while the check was still writing.
+func TestCloseWaitsForTheUpdateCheckItStarted(t *testing.T) {
+	root := t.TempDir()
+	store, err := nodestore.Open(filepath.Join(root, "state.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	settings := nodestore.DefaultSettings()
+	settings.StagingRoot = filepath.Join(root, "staging")
+	settings.ResticCache = filepath.Join(root, "cache")
+	settings.ConfigDir = filepath.Join(root, "config")
+	if err := store.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	engine := newEngine(t, store, root)
+
+	if _, err := engine.Schedule(context.Background(), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	engine.Close()
+
+	state, err := store.UpdateState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.CheckedAt.IsZero() {
+		t.Fatal("Close returned before the update check had recorded that it ran")
 	}
 }

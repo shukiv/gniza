@@ -76,6 +76,18 @@ type Engine struct {
 	// upgrading is set while a newer release is being fetched and
 	// installed, so a second click does not start a second one.
 	upgrading atomic.Bool
+	// background counts the goroutines the engine starts on its own: the
+	// daily update check and an upgrade's download. Close waits for them.
+	background sync.WaitGroup
+	// closeMu guards closing. Once it is set no more background work
+	// starts, so Close never waits while something is still being added.
+	closeMu sync.Mutex
+	closing bool
+	// stopping is cancelled by Close, which ends a download in progress
+	// and a check that is still asking GitHub, rather than waiting out
+	// their timeouts.
+	stopping context.Context
+	stop     context.CancelFunc
 	// censusing is set while the repositories are being measured. That
 	// walks every repository's index over the network and can take
 	// minutes, so it runs beside the scheduler rather than in it, and a
@@ -144,6 +156,33 @@ type Config struct {
 	// Nil gets a private one, which is what a test wants; the service
 	// passes the one its own handler reads.
 	LogLevel *slog.LevelVar
+}
+
+// reserveBackground records one more goroutine the engine is about to start.
+// It refuses once Close has begun, so Close never waits on work that began
+// after it.
+func (e *Engine) reserveBackground() bool {
+	e.closeMu.Lock()
+	defer e.closeMu.Unlock()
+	if e.closing {
+		return false
+	}
+	e.background.Add(1)
+	return true
+}
+
+// Close stops the engine's background work and waits for it to finish.
+// Call it before closing the store that work writes to.
+//
+// It does not wait for an upgrade's installer. The installer runs in a
+// transient unit of its own and restarts this service, so waiting on it
+// here would wait on the restart that is waiting on this shutdown.
+func (e *Engine) Close() {
+	e.closeMu.Lock()
+	e.closing = true
+	e.closeMu.Unlock()
+	e.stop()
+	e.background.Wait()
 }
 
 // New builds an Engine from stored settings.
@@ -268,6 +307,7 @@ func New(cfg Config) (*Engine, error) {
 	if engine.logLevel == nil {
 		engine.logLevel = new(slog.LevelVar)
 	}
+	engine.stopping, engine.stop = context.WithCancel(context.Background())
 	// A backup of a large account takes minutes, and an operator watching
 	// it deserves to see it move. restic reports about once a second per
 	// repository; the engine writes far less often than that.

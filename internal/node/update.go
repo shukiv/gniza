@@ -38,12 +38,19 @@ func (e *Engine) checkForUpdate(ctx context.Context, now time.Time) {
 	if !e.checkingUpdate.CompareAndSwap(false, true) {
 		return
 	}
+	if !e.reserveBackground() {
+		e.checkingUpdate.Store(false)
+		return
+	}
 
 	go func() {
+		defer e.background.Done()
 		defer e.checkingUpdate.Store(false)
 
 		asked, cancel := context.WithTimeout(ctx, 30*time.Second)
 		defer cancel()
+		stop := context.AfterFunc(e.stopping, cancel)
+		defer stop()
 
 		// The time is recorded whatever happened, so a server with no
 		// route to GitHub asks once a day rather than every fifteen

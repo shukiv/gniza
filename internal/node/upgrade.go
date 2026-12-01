@@ -148,6 +148,10 @@ func (e *Engine) StartUpgrade(version string) error {
 	if !e.upgrading.CompareAndSwap(false, true) {
 		return fmt.Errorf("an upgrade is already running")
 	}
+	if !e.reserveBackground() {
+		e.upgrading.Store(false)
+		return fmt.Errorf("this server is shutting down; try again after it has restarted")
+	}
 
 	begun := nodestore.UpgradeState{
 		Version: version, From: agent.Version,
@@ -155,14 +159,22 @@ func (e *Engine) StartUpgrade(version string) error {
 	}
 	if err := e.store.SaveUpgradeState(begun); err != nil {
 		e.upgrading.Store(false)
+		e.background.Done()
 		return err
 	}
 	e.log.Info("installing a newer release", "version", version, "running", agent.Version)
 
 	go func() {
+		defer e.background.Done()
 		defer e.upgrading.Store(false)
 		if err := e.runUpgrade(begun); err != nil {
 			e.log.Error("install a newer release", "version", version, "error", err)
+			// Shutting down cut the download short. It is left as the
+			// "downloading" state it was saved in, which the next process
+			// reports as the download having stopped with the service.
+			if e.stopping.Err() != nil {
+				return
+			}
 			// Nothing was installed, so nothing downloaded is worth
 			// keeping. What an installer that ran and failed left is kept
 			// instead, because that is where the reason is.
@@ -227,7 +239,9 @@ func (e *Engine) runUpgrade(state nodestore.UpgradeState) error {
 		return fmt.Errorf("nothing was installed: %w", err)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
+	// Shutdown ends the download; the installer, once started, is not
+	// this context's and carries on without it.
+	ctx, cancel := context.WithTimeout(e.stopping, 20*time.Minute)
 	defer cancel()
 
 	settings, err := e.store.Settings()

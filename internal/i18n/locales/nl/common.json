@@ -1,0 +1,43 @@
+{
+    "run": {
+        "success": "",
+        "partial_success": "",
+        "failed": "",
+        "running": ""
+    },
+    "time": {
+        "never": "",
+        "just_now": "",
+        "minutes_ago": "",
+        "hours_ago": "",
+        "days_ago": ""
+    },
+    "list": {
+        "two": "",
+        "comma": "",
+        "last": ""
+    },
+    "theme": {
+        "label": "",
+        "system_label": "",
+        "system_title": "",
+        "light_label": "",
+        "light_title": "",
+        "dark_label": "",
+        "dark_title": ""
+    },
+    "kind": {
+        "files": "",
+        "website": "",
+        "mailbox": "",
+        "database": "",
+        "dns": "",
+        "ssl": "",
+        "settings": "",
+        "cron": "",
+        "domains": "",
+        "ftp": "",
+        "dbusers": "",
+        "system": ""
+    }
+}

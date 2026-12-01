@@ -680,6 +680,10 @@ type Settings struct {
 	// at startup, because the reason to turn debug on is usually something
 	// that is happening now and would not survive a restart.
 	LogLevel string `json:"log_level,omitempty"`
+	// Language is the language the operator's pages speak, as a code the
+	// catalog in internal/i18n has words for ("nl", "pt_BR"). Empty follows
+	// the browser.
+	Language string `json:"language,omitempty"`
 	// SendmailPath is retained for compatibility; bug reporting no longer
 	// invokes sendmail. Notification channel settings are unaffected.
 	SendmailPath string `json:"sendmail_path,omitempty"`

@@ -115,6 +115,14 @@ sub request {
     my $request = "$method $path HTTP/1.0\r\n"
       . "Host: Gniza\r\n"
       . "Connection: close\r\n";
+
+    # The browser's languages, for an operator who has not chosen one in
+    # Gniza's settings. Only what a language list is made of goes on: a
+    # line break in it would start a header of its own.
+    my $languages = $ENV{'HTTP_ACCEPT_LANGUAGE'} || '';
+    if ( $languages =~ /\A[A-Za-z0-9,;=.* -]{1,200}\z/ ) {
+        $request .= "Accept-Language: $languages\r\n";
+    }
     if ( $method eq 'POST' ) {
         $request .= "Content-Type: " . ( $ENV{'CONTENT_TYPE'} || 'application/x-www-form-urlencoded' ) . "\r\n";
         $request .= "Content-Length: " . length($payload) . "\r\n";

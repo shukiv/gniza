@@ -3,6 +3,7 @@ package webui
 import (
 	"github.com/shukiv/gniza/internal/panel"
 	"os"
+	"testing"
 
 	"github.com/shukiv/gniza/internal/granular"
 )
@@ -43,3 +44,7 @@ func IsUserKindForTest(kind string) bool { return isUserKind(granular.Kind(kind)
 func AccountFromCredentialsForTest(holder panel.AccountHolder, uid uint32) (string, error) {
 	return accountFromCredentials(holder, uid)
 }
+
+// UseEnglishAndForTest has the pages speak the real English beside the
+// test's own locale files until the test ends.
+func UseEnglishAndForTest(t *testing.T, files map[string]string) { useEnglishAnd(t, files) }

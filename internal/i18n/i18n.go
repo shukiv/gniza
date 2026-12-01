@@ -158,6 +158,15 @@ func Languages() []string {
 	return append([]string(nil), current().codes...)
 }
 
+// Name is a language's name in that language -- "Nederlands" for nl -- as
+// its own translators gave it, or its code until they have.
+func Name(code string) string {
+	if said, ok := current().catalogs[code].words["common.language_name"]; ok && said != "" {
+		return said
+	}
+	return code
+}
+
 // Has reports whether key has words in English, as itself or as plural
 // forms.
 func Has(key string) bool {

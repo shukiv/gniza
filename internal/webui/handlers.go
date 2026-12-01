@@ -22,6 +22,7 @@ import (
 	"github.com/shukiv/gniza/internal/cpanel"
 	"github.com/shukiv/gniza/internal/destination"
 	"github.com/shukiv/gniza/internal/granular"
+	"github.com/shukiv/gniza/internal/i18n"
 	"github.com/shukiv/gniza/internal/inventory"
 	"github.com/shukiv/gniza/internal/job"
 	"github.com/shukiv/gniza/internal/node"
@@ -4107,6 +4108,7 @@ func (s *Server) settingsPage() (settingsView, error) {
 		KeepDays:            keepDays(settings),
 		DeletedDays:         deletedDays(settings), DeletedPreset: deletedPreset(settings),
 		LogLevels:   nodestore.LogLevels,
+		Languages:   languageChoices(),
 		Version:     agent.Version,
 		LastChecked: lastChecked, CheckError: checkError,
 		Update:     panel,
@@ -4150,6 +4152,8 @@ type settingsView struct {
 	DeletedPreset string
 	// LogLevels are what the log level can be set to, quietest first.
 	LogLevels []string
+	// Languages are the languages the pages can speak, English first.
+	Languages []languageChoice
 	// Version is what this build calls itself, and LastChecked and
 	// CheckError are the last ask about a newer release. A check that has
 	// been failing for a month is worth seeing beside the tick that turns
@@ -4554,6 +4558,14 @@ func (s *Server) handleSaveSettings(w http.ResponseWriter, r *http.Request) {
 	if hostname := strings.TrimSpace(r.PostFormValue("hostname")); hostname != "" {
 		settings.Hostname = hostname
 	}
+	// None follows the browser; anything else has to be a language there
+	// are words for, or the pages would quietly stay in English.
+	language := strings.TrimSpace(r.PostFormValue("language"))
+	if language != "" && !slices.Contains(i18n.Languages(), language) {
+		s.redirect(w, r, "/settings", "error", "Gniza has no words in that language yet.")
+		return
+	}
+	settings.Language = language
 
 	// The staging root is deliberately not editable here. Snapshot paths
 	// embed it and restic groups retention by path, so changing it after
@@ -5427,4 +5439,21 @@ func (s *Server) startBasket(w http.ResponseWriter, r *http.Request, back string
 	s.redirect(w, r, back, "ok",
 		"Queued. What it recovers is left on this server to collect — "+
 			"nothing on the live account is touched.")
+}
+
+// languageChoice is one language the operator can choose for the pages:
+// its code, the same as an HTML lang attribute takes it, and its name in
+// itself.
+type languageChoice struct {
+	Code string
+	Tag  string
+	Name string
+}
+
+func languageChoices() []languageChoice {
+	var choices []languageChoice
+	for _, code := range i18n.Languages() {
+		choices = append(choices, languageChoice{Code: code, Tag: i18n.HTMLLang(code), Name: i18n.Name(code)})
+	}
+	return choices
 }

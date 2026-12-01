@@ -552,18 +552,21 @@ func (s *Server) userViewFor(r *http.Request) userView {
 }
 
 // languageFor is the language a request's page speaks. An account holder
-// reads it in the language their panel is set to: none of the panels'
-// plugins pass the browser's own preference on, and a page inside the
-// panel should speak the panel's language in any case.
-//
-// shortcut: an operator reads English, because the operator's pages have
-// no words in the catalog yet; cprest-dcs.3 moves them there and adds a
-// choice in Settings.
+// reads it in the language their panel is set to: the account plugins
+// pass no browser preference on, and a page inside the panel should speak
+// the panel's language in any case. An operator reads the language chosen
+// in Settings, or the browser's -- which WHM's and DirectAdmin's admin
+// plugins forward, and the browser door has of its own -- or English.
 func (s *Server) languageFor(r *http.Request) string {
 	if account := accountOf(r); account != "" {
 		return i18n.Match(s.accountLanguage(account))
 	}
-	return i18n.Default
+	if s.engine != nil {
+		if settings, err := s.engine.Store().Settings(); err == nil && settings.Language != "" {
+			return i18n.Match(settings.Language)
+		}
+	}
+	return i18n.Match(r.Header.Get("Accept-Language"))
 }
 
 // accountLanguage is the language the panel records for an account, in

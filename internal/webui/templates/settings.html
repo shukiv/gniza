@@ -47,6 +47,14 @@
         <small class="cpr:help">{{th "admin.settings.log_level_help" "page" (link "?p=logs&tab=service" "cpr:link cpr:link-primary cpr:link-hover" (t "admin.settings.service_log_link"))}} {{th "admin.settings.log_level_restart" "level" (strong "debug")}}</small>
       </div>
       <div>
+        <label class="cpr:field-label" for="language">{{t "admin.settings.language"}}</label>
+        <select class="cpr:select cpr:select-sm cpr:w-full" id="language" name="language">
+          <option value="" {{if not $data.Settings.Language}}selected{{end}}>{{t "admin.settings.language_browser"}}</option>
+          {{range $data.Languages}}<option value="{{.Code}}" lang="{{.Tag}}" {{if eq .Code $data.Settings.Language}}selected{{end}}>{{.Name}}</option>{{end}}
+        </select>
+        <small class="cpr:help">{{t "admin.settings.language_help"}}</small>
+      </div>
+      <div>
         <label class="cpr:field-label" for="rehearse_days">{{t "admin.settings.rehearse_days"}}</label>
         <select class="cpr:select cpr:select-sm cpr:w-full" id="rehearse_days" name="rehearse_days">
           <option value="7" {{if eq $data.RehearseDays 7}}selected{{end}}>{{t "admin.settings.every_week"}}</option>

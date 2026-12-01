@@ -91,6 +91,15 @@ set -- -q --globoff \
 session_config() {
 	printf 'header = "X-Gniza-DA-Session: %s"\nheader = "X-Gniza-DA-Key: %s"\n' \
 		"${SESSION_ID:-}" "${SESSION_KEY:-}"
+	# The browser's languages, for an administrator who has not chosen one
+	# in Gniza's settings, when DirectAdmin passes them on. Only what a
+	# language list is made of goes into the line, for the same reason.
+	languages=${HTTP_ACCEPT_LANGUAGE:-}
+	case "$languages" in
+	'' | *[!A-Za-z0-9,\;=.*\ -]*) ;;
+	*) [ "${#languages}" -le 200 ] && printf 'header = "Accept-Language: %s"\n' "$languages" ;;
+	esac
+	return 0
 }
 for value in "${SESSION_ID:-}" "${SESSION_KEY:-}"; do
 	case "$value" in

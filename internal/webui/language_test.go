@@ -107,21 +107,13 @@ func TestEveryKindAndOutcomeHasWords(t *testing.T) {
 // markup reaches the page as text. The same server then draws the next
 // account's page in English: each language is a copy of its own.
 func TestTheAccountPageSpeaksThePanelsLanguage(t *testing.T) {
-	locales := fstest.MapFS{
-		"locales/nl/user.json": {Data: []byte(`{
+	useEnglishAnd(t, map[string]string{
+		"nl/user.json": `{
 			"layout": {"overview": "Overzicht"},
 			"home": {"choose": "Kies een herstelpunt <script>x</script>"}
-		}`)},
-		"locales/nl/common.json": {Data: []byte(`{"run": {"success": "Gelukt"}}`)},
-	}
-	for _, area := range []string{"common", "user"} {
-		body, err := os.ReadFile(filepath.Join("..", "i18n", "locales", "en", area+".json"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		locales["locales/en/"+area+".json"] = &fstest.MapFile{Data: body}
-	}
-	t.Cleanup(i18n.Use(locales))
+		}`,
+		"nl/common.json": `{"run": {"success": "Gelukt"}}`,
+	})
 
 	server, err := New(nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
@@ -162,4 +154,26 @@ func TestTheAccountPageSpeaksThePanelsLanguage(t *testing.T) {
 	if strings.Contains(english, "Overzicht") {
 		t.Error("the English page speaks Dutch")
 	}
+}
+
+// useEnglishAnd has the pages speak the real English and, beside it, the
+// test's own files -- "nl/admin.json" and so on -- until the test ends.
+func useEnglishAnd(t *testing.T, files map[string]string) {
+	t.Helper()
+	locales := fstest.MapFS{}
+	english, err := filepath.Glob(filepath.Join("..", "i18n", "locales", "en", "*.json"))
+	if err != nil || len(english) == 0 {
+		t.Fatalf("no English to start from: %v", err)
+	}
+	for _, file := range english {
+		body, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		locales["locales/en/"+filepath.Base(file)] = &fstest.MapFile{Data: body}
+	}
+	for name, body := range files {
+		locales["locales/"+name] = &fstest.MapFile{Data: []byte(body)}
+	}
+	t.Cleanup(i18n.Use(locales))
 }

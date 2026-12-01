@@ -1216,6 +1216,9 @@
     "service_log_link": "Logs → Service log",
     "pkgacct_each": "Each one asks pkgacct to leave a part out of {{its}} archive, because Gniza is storing that part itself, in a form restic can deduplicate.",
     "its_word": "its",
-    "files_stay": "{{key}} and {{state}} stay, so reinstalling comes back with the same destinations, schedules and history."
+    "files_stay": "{{key}} and {{state}} stay, so reinstalling comes back with the same destinations, schedules and history.",
+    "language": "Language",
+    "language_browser": "The browser's language",
+    "language_help": "The language these pages speak. Translations are made by volunteers on Weblate; a word nobody has translated yet stays in English."
   }
 }

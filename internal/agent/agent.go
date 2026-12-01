@@ -476,6 +476,7 @@ func (a *Agent) RunJob(ctx context.Context, assignment protocol.JobAssignment) p
 				SkipHomedir:   assignment.SkipHomedir,
 				SkipDatabases: assignment.SkipDatabases,
 				SkipEmail:     assignment.SkipEmail,
+				Excludes:      assignment.Excludes,
 			})
 		}
 		payload, err = stage()

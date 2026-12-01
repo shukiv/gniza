@@ -52,7 +52,7 @@ func TestAHomeReadInPlaceIsCheckedOnDisk(t *testing.T) {
 	}
 	mine := os.Geteuid()
 
-	found, err := homeOwners(home, mine)
+	found, err := homeOwners(home, mine, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +60,7 @@ func TestAHomeReadInPlaceIsCheckedOnDisk(t *testing.T) {
 		t.Errorf("a home the account owns outright was reported as %d foreign files", found.Count)
 	}
 
-	found, err = homeOwners(home, mine+1)
+	found, err = homeOwners(home, mine+1, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,8 +77,53 @@ func TestAHomeReadInPlaceIsCheckedOnDisk(t *testing.T) {
 // A home is written into the whole time it is read, and a check that
 // costs a backup is worse than the condition it looks for.
 func TestAHomeThatCannotBeWalkedDoesNotFailTheBackup(t *testing.T) {
-	if _, err := homeOwners(filepath.Join(t.TempDir(), "no-such-home"), 1005); err != nil {
+	if _, err := homeOwners(filepath.Join(t.TempDir(), "no-such-home"), 1005, nil); err != nil {
 		t.Errorf("a home that is not there stopped the check: %v", err)
+	}
+}
+
+// The backup leaves out what its excludes name, so the check must not
+// count it either: a file restic never reads cannot stop a restore of
+// the backup, and naming one sends an operator to look at nothing.
+func TestAnOwnershipCheckSkipsWhatTheBackupLeavesOut(t *testing.T) {
+	home := t.TempDir()
+	for _, name := range []string{"public_html/index.php", "admin_backups/cpmove-pager.tar.gz", ".trash/old.php"} {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(home, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(home, name), []byte("<?php\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Somebody other than the account owns everything here, so every entry
+	// the walk reaches is counted unless the excludes stop it.
+	notMine := os.Geteuid() + 1
+	excludes := []string{filepath.Join(home, "admin_backups"), filepath.Join(home, ".trash")}
+
+	found, err := homeOwners(home, notMine, excludes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Only public_html and the file in it are in the backup.
+	if found.Count != 2 || found.First != "public_html" {
+		t.Errorf("counted %d, first %q; wanted 2, first public_html", found.Count, found.First)
+	}
+}
+
+// Site patterns use "**" for a directory at no fixed depth, and it must
+// reach down through however many directories the site sits in.
+func TestADoubleStarExcludeReachesAnySiteDepth(t *testing.T) {
+	home := "/home/studio"
+	excludes := []string{filepath.Join(home, "domains/**/wp-content/cache")}
+
+	if !excludedBy(filepath.Join(home, "domains/a.example/public_html/wp-content/cache"), excludes) {
+		t.Error("a WordPress cache one level under domains was not excluded")
+	}
+	if !excludedBy(filepath.Join(home, "domains/a.example/public_html/sub/wp-content/cache"), excludes) {
+		t.Error("a WordPress cache three levels under domains was not excluded")
+	}
+	if excludedBy(filepath.Join(home, "domains/a.example/public_html/index.php"), excludes) {
+		t.Error("an ordinary file in a site was excluded")
 	}
 }
 

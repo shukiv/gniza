@@ -777,7 +777,7 @@ func (r *Real) stageInPlace(ctx context.Context, req panel.StageRequest) (pkgacc
 	// After the backup, never before it: this walks the home a second
 	// time and must not stand between an account and its backup.
 	if warning := r.ownershipWarning(account, func(uid int) (foreignOwners, error) {
-		return homeOwners(home, uid)
+		return homeOwners(home, uid, req.Excludes)
 	}); warning != "" {
 		payload.Warnings = append(payload.Warnings, warning)
 	}

@@ -198,6 +198,11 @@ type StageRequest struct {
 	// hashes that go with them -- is packed inside pkgacct's own archive,
 	// where no restic exclude can reach it.
 	SkipEmail bool
+	// Excludes are the restic exclude patterns this account's backup is
+	// taken with. A home a provider reads in place is checked for
+	// ownership with the same list, so the check skips what the backup
+	// skips.
+	Excludes []string
 }
 
 // Provider produces backup payloads for accounts.

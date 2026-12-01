@@ -1,5 +1,5 @@
-# cprest v0.3.21 2026-12-01T11:02:09-05:00
-57efafdadf7e1bacb2196f068a7d523f3552f9f9d0d5246c265c7c5fad31e230  cprest-plugin-amd64.tar.gz
-50dd470d67b84b1fe4b8ebb4ea1d98e11bee75a2c2b4eddc26023bf211acd423  gniza-directadmin-amd64.tar.gz
-58904f1e435f7704ddf76fc14d893b87fbd363c752320e833e6d2a91b8ef36df  gniza-plain-amd64.tar.gz
+# cprest v0.3.22 2026-12-01T11:35:10-05:00
+f468d1fbc8225a2bf2fb659324e93b7c6fb679ac9e79085ffc43fa35eb0ed912  cprest-plugin-amd64.tar.gz
+3dc7f8241ce7bcdbe3c37664b6665051a33b20196ada02fe4143414a8676825d  gniza-directadmin-amd64.tar.gz
+e03876c1faf2eb47fe654f01a99d9d96bb4c9e62e3fe180c93539edc0f9d117a  gniza-plain-amd64.tar.gz
 1c6cf10bf99530511a8b148643551c7106489c99ad4e67fcb2eb87f179e993fb  get.sh

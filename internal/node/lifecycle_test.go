@@ -1,6 +1,7 @@
 package node
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -568,5 +570,70 @@ func TestStartupClearsAPasswordFileAnInterruptedRunLeft(t *testing.T) {
 
 	if _, err := os.Stat(stale); !os.IsNotExist(err) {
 		t.Errorf("the password file survived startup: %v", err)
+	}
+}
+
+// A cPanel user file with no system user behind it is the same news on
+// every pass, so it is said once. It is said again only when the
+// failure changes, and once more if the name comes back and goes wrong
+// again: each of those is a new state an operator should hear about.
+func TestAnUnresolvableCPanelUserFileIsSaidOnceNotEveryPass(t *testing.T) {
+	engine, _ := lifecycleEngine(t,
+		map[string][]string{"ghost": nil, "real": nil}, map[string]int{"real": 1001})
+	var logs bytes.Buffer
+	engine.log = slog.New(slog.NewTextHandler(&logs, nil))
+	missing := func(name string) (int, error) {
+		return 0, fmt.Errorf("node: %s is %w", name, ErrNoSuchAccount)
+	}
+	engine.accountUID = func(name string) (int, error) {
+		if name == "ghost" {
+			return missing(name)
+		}
+		return 1001, nil
+	}
+	said := func() int {
+		return strings.Count(logs.String(), "cannot reconcile cPanel account identity")
+	}
+	pass := func(n int) {
+		t.Helper()
+		for i := 0; i < n; i++ {
+			if err := engine.ReconcileAccounts(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	pass(5)
+	if got := said(); got != 1 {
+		t.Errorf("five passes over the same stale user file said it %d times, want once", got)
+	}
+
+	engine.accountUID = func(name string) (int, error) {
+		if name == "ghost" {
+			return 0, fmt.Errorf("node: cannot look up %s on this server: boom", name)
+		}
+		return 1001, nil
+	}
+	pass(3)
+	if got := said(); got != 2 {
+		t.Errorf("after the failure changed the count is %d, want 2", got)
+	}
+
+	engine.accountUID = func(name string) (int, error) {
+		if name == "ghost" {
+			return 1002, nil
+		}
+		return 1001, nil
+	}
+	pass(1)
+	engine.accountUID = func(name string) (int, error) {
+		if name == "ghost" {
+			return missing(name)
+		}
+		return 1001, nil
+	}
+	pass(3)
+	if got := said(); got != 3 {
+		t.Errorf("after the name recovered and failed again the count is %d, want 3", got)
 	}
 }

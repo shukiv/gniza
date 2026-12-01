@@ -464,16 +464,28 @@ func (e *Engine) reconcileAccounts(ctx context.Context, allowRenames bool) error
 		return err
 	}
 
+	// A user file with no system user behind it is the same news on every
+	// pass, so each account is said once in each state it is found in.
 	current := make(map[string]int, len(accounts))
+	next := make(map[string]string)
+	e.unresolvedMu.Lock()
+	previous := e.unresolved
+	e.unresolvedMu.Unlock()
 	for _, account := range accounts {
 		uid, lookupErr := e.accountUID(account.User)
 		if lookupErr != nil {
-			e.log.Warn("cannot reconcile cPanel account identity",
-				"account", account.User, "error", lookupErr)
+			next[account.User] = lookupErr.Error()
+			if previous[account.User] != lookupErr.Error() {
+				e.log.Warn("cannot reconcile cPanel account identity",
+					"account", account.User, "error", lookupErr)
+			}
 			continue
 		}
 		current[account.User] = uid
 	}
+	e.unresolvedMu.Lock()
+	e.unresolved = next
+	e.unresolvedMu.Unlock()
 
 	byName := make(map[string]nodestore.AccountIdentity, len(identities))
 	for _, identity := range identities {

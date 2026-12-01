@@ -57,8 +57,14 @@ type Engine struct {
 	// alertedMu guards alerted, which remembers what has already been
 	// said so a server that is down for a week does not send a week of
 	// identical messages.
-	alertedMu     sync.Mutex
-	alerted       map[string]bool
+	alertedMu sync.Mutex
+	alerted   map[string]bool
+
+	// unresolvedMu guards unresolved, the lookup error each account the
+	// last reconciliation could not resolve gave, so that is said once.
+	unresolvedMu sync.Mutex
+	unresolved   map[string]string
+
 	lastWatch     time.Time
 	lastReconcile time.Time
 	// lastDeletedSweep is when accounts gone longer than this server

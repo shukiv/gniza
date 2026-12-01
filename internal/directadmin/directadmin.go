@@ -57,6 +57,9 @@ type Real struct {
 	// BinaryPath is the directadmin binary. Empty means the standard
 	// location.
 	BinaryPath string
+	// ConfPath is DirectAdmin's own configuration. Empty means the
+	// standard location.
+	ConfPath string
 	// DataDir holds one directory per account. Empty means the standard
 	// location.
 	DataDir string

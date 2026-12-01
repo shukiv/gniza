@@ -904,3 +904,40 @@ func TestADetachedWriterIsStillNotACompletion(t *testing.T) {
 		t.Fatalf("a task that never finished and left a writer behind was accepted: %v", err)
 	}
 }
+
+// An administrator can tell DirectAdmin to leave the home directory or the
+// websites out of every backup. The archive still carries the account's
+// identity, so it would be stored -- and restored -- as the whole account.
+func TestAWholeAccountBackupIsRefusedWhenDirectAdminLeavesPartOut(t *testing.T) {
+	conf := func(body string) string {
+		path := filepath.Join(t.TempDir(), "directadmin.conf")
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	for _, refused := range []string{"skip_hometargz_in_backups", "skip_domains_in_backups"} {
+		err := wholeArchiveSkips(conf("servername=da.test\n" + refused + "=1\n"))
+		if err == nil || !strings.Contains(err.Error(), refused+"=1") {
+			t.Errorf("%s=1 did not refuse the backup by name: %v", refused, err)
+		}
+	}
+	for name, path := range map[string]string{
+		"switched off": conf("skip_hometargz_in_backups=0\nskip_domains_in_backups=0\n"),
+		"not there":    conf("servername=da.test\n"),
+		// What cannot be read is DirectAdmin's default, and must not cost a backup.
+		"unreadable": filepath.Join(t.TempDir(), "missing.conf"),
+	} {
+		if err := wholeArchiveSkips(path); err != nil {
+			t.Errorf("a configuration that is %s refused the backup: %v", name, err)
+		}
+	}
+
+	r := nativeHost(t)
+	r.ConfPath = conf("skip_hometargz_in_backups=1\n")
+	_, err := r.Stage(t.Context(), panel.StageRequest{Account: panel.AccountInfo{User: "studio"},
+		StagingDir: privateStaging(t), Mode: pkgacct.ModeMonolithic})
+	if err == nil || !strings.Contains(err.Error(), "skip_hometargz_in_backups=1") {
+		t.Errorf("a whole-account backup was taken on a server that leaves the home out: %v", err)
+	}
+}

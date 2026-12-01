@@ -34,25 +34,9 @@ func PanelURL(confPath string) (string, error) {
 	if confPath == "" {
 		confPath = DefaultConfPath
 	}
-	body, err := os.ReadFile(confPath)
+	values, err := readConf(confPath)
 	if err != nil {
-		return "", fmt.Errorf("directadmin: read %s: %w", confPath, err)
-	}
-	values := map[string]string{}
-	scanner := bufio.NewScanner(bytes.NewReader(body))
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		key, value, found := strings.Cut(line, "=")
-		if !found {
-			continue
-		}
-		values[strings.TrimSpace(key)] = strings.TrimSpace(value)
-	}
-	if err := scanner.Err(); err != nil {
-		return "", fmt.Errorf("directadmin: read %s: %w", confPath, err)
+		return "", err
 	}
 
 	// The name goes into a URL, so it is checked to be a name. A
@@ -86,4 +70,60 @@ func PanelURL(confPath string) (string, error) {
 		scheme = "https"
 	}
 	return fmt.Sprintf("%s://%s:%d", scheme, name, port), nil
+}
+
+// readConf reads DirectAdmin's own key=value configuration.
+func readConf(confPath string) (map[string]string, error) {
+	body, err := os.ReadFile(confPath)
+	if err != nil {
+		return nil, fmt.Errorf("directadmin: read %s: %w", confPath, err)
+	}
+	values := map[string]string{}
+	scanner := bufio.NewScanner(bytes.NewReader(body))
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		key, value, found := strings.Cut(line, "=")
+		if !found {
+			continue
+		}
+		values[strings.TrimSpace(key)] = strings.TrimSpace(value)
+	}
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("directadmin: read %s: %w", confPath, err)
+	}
+	return values, nil
+}
+
+// wholeArchiveSkips refuses a whole-account backup on a server whose own
+// configuration leaves part of every account out of one. Such an archive
+// still carries the account's identity, so it would be stored -- and
+// later restored -- as the whole account, every night, with nothing said.
+// Gniza does not set these options (ADR 0021); an administrator can.
+//
+// A configuration that cannot be read is DirectAdmin's default, which
+// leaves nothing out: this check must never cost a backup by itself.
+func wholeArchiveSkips(confPath string) error {
+	if confPath == "" {
+		confPath = DefaultConfPath
+	}
+	values, err := readConf(confPath)
+	if err != nil {
+		return nil
+	}
+	var left []string
+	if values["skip_hometargz_in_backups"] == "1" {
+		left = append(left, "the home directory outside domains/ (skip_hometargz_in_backups=1)")
+	}
+	if values["skip_domains_in_backups"] == "1" {
+		left = append(left, "the websites under domains/ (skip_domains_in_backups=1)")
+	}
+	if len(left) == 0 {
+		return nil
+	}
+	return fmt.Errorf("directadmin: %s leaves %s out of every account backup, so this one would "+
+		"store part of the account as all of it; turn that off in DirectAdmin to back it up",
+		confPath, strings.Join(left, " and "))
 }

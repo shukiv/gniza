@@ -521,6 +521,13 @@ func (r *Real) stageNative(ctx context.Context, account, staging string, reserve
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
+	// The lean selection reads the home in place and asks for no domains,
+	// so only a whole-account archive is cut short by these options.
+	if !lean {
+		if err := wholeArchiveSkips(r.ConfPath); err != nil {
+			return "", err
+		}
+	}
 	if !filepath.IsAbs(staging) {
 		return "", fmt.Errorf("directadmin: private staging must be an absolute directory")
 	}

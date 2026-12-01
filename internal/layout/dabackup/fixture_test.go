@@ -266,12 +266,16 @@ func TestTheDrillCountsTheAccountFilesTheArchiveCarries(t *testing.T) {
 // archive carrying it carries the account's files even when nothing
 // sits loose in domains/ or imap/.
 func TestTheNestedHomeArchiveCountsAsTheAccountsFiles(t *testing.T) {
-	account := "gzv0908a"
-	archive := writeArchive(t, account, map[string]string{
-		"bare":         "",
-		"home.tar.zst": "not really zstd, and not opened here",
-	})
-	if _, err := (Layout{}).DrillArchive(context.Background(), archive, account); err != nil {
-		t.Fatalf("an archive with the nested home archive was refused: %v", err)
+	// A host that compresses with gzip writes home.tar.gz, one that does
+	// not compress writes home.tar; the split already knew all three.
+	for _, nested := range []string{"home.tar.zst", "home.tar.gz", "home.tar"} {
+		account := "gzv0908a"
+		archive := writeArchive(t, account, map[string]string{
+			"bare": "",
+			nested: "not really compressed, and not opened here",
+		})
+		if _, err := (Layout{}).DrillArchive(context.Background(), archive, account); err != nil {
+			t.Errorf("an archive with backup/%s was refused: %v", nested, err)
+		}
 	}
 }

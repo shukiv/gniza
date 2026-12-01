@@ -322,7 +322,7 @@ func inspect(ctx context.Context, filename, account string, readDumps bool) (arc
 		}
 		if h.Typeflag == tar.TypeReg {
 			switch {
-			case name == path.Join(BackupDir, NestedHomeArchive):
+			case isNestedHomeArchive(name, h.Typeflag): // .zst, .gz or bare, as the host compresses
 				found.nestedHome = true
 			case accountFileIn(name):
 				found.accountFiles++

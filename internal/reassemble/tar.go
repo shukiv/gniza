@@ -175,16 +175,26 @@ func extractTarFiltered(archivePath, dir string, keep func(name string) bool) (i
 	}
 }
 
+// closeArchive closes a rebuilt archive. It is a variable only so a test can
+// make the close fail, which a real volume does not do on demand.
+var closeArchive = (*os.File).Close
+
 // createTar packs dir into an uncompressed archive.
 //
 // Uncompressed on purpose: the result is handed straight to restorepkg,
 // and compressing it would only cost time.
-func createTar(dir, archivePath string) error {
+func createTar(dir, archivePath string) (err error) {
 	out, err := os.Create(archivePath)
 	if err != nil {
 		return fmt.Errorf("reassemble: create %s: %w", archivePath, err)
 	}
-	defer out.Close()
+	// Buffered data is flushed at close, so a failed write-back surfaces
+	// here. Every path closes the file, and the first error reported wins.
+	defer func() {
+		if closeErr := closeArchive(out); closeErr != nil && err == nil {
+			err = fmt.Errorf("reassemble: close %s: %w", archivePath, closeErr)
+		}
+	}()
 
 	writer := tar.NewWriter(out)
 	root := filepath.Clean(dir)

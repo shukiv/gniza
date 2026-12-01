@@ -2,6 +2,7 @@ package reassemble
 
 import (
 	"archive/tar"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -265,4 +266,49 @@ func TestALinkedFileIsPackedAsALink(t *testing.T) {
 	if !found {
 		t.Fatal("the second name is not in the rebuilt archive")
 	}
+}
+
+// A failed close is where a write-back error on the restore volume shows up,
+// so a repack must return it rather than hand back a truncated archive as built.
+func TestRepackReportsAFailedClose(t *testing.T) {
+	dir := t.TempDir()
+	tree := filepath.Join(dir, "tree")
+	if err := os.MkdirAll(tree, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tree, "f"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	failArchiveClose(t)
+
+	if err := createTar(tree, filepath.Join(dir, "rebuilt.tar")); err == nil {
+		t.Fatal("a repack whose archive failed to close reported success")
+	}
+}
+
+// The walk runs before the close, so when the walk has already failed its
+// error is the one reported, and a later close error does not replace it.
+func TestRepackKeepsTheFirstErrorOverAFailedClose(t *testing.T) {
+	dir := t.TempDir()
+	failArchiveClose(t)
+
+	err := createTar(filepath.Join(dir, "missing"), filepath.Join(dir, "rebuilt.tar"))
+	if err == nil {
+		t.Fatal("a repack of a missing tree reported success")
+	}
+	if strings.Contains(err.Error(), "injected") {
+		t.Errorf("the close error replaced the walk error: %v", err)
+	}
+}
+
+// failArchiveClose makes the next close of a rebuilt archive fail after the
+// file is really closed, as a volume does when flushing at close fails.
+func failArchiveClose(t *testing.T) {
+	t.Helper()
+	real := closeArchive
+	closeArchive = func(f *os.File) error {
+		_ = real(f)
+		return errors.New("injected close failure")
+	}
+	t.Cleanup(func() { closeArchive = real })
 }

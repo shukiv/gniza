@@ -18,6 +18,7 @@ import (
 
 	dapanel "github.com/shukiv/gniza/internal/directadmin"
 	"github.com/shukiv/gniza/internal/granular"
+	"github.com/shukiv/gniza/internal/i18n"
 	"github.com/shukiv/gniza/internal/nodestore"
 	"github.com/shukiv/gniza/internal/protocol"
 	"github.com/shukiv/gniza/internal/resticrun"
@@ -96,7 +97,7 @@ func TestPublicSocketEnforcesFeatureManagerBehindThePHPFrontend(t *testing.T) {
 }
 
 func TestAccountRestoreHistoryDoesNotExposeRootDiagnostics(t *testing.T) {
-	restore := accountSafeRestore(nodestore.Restore{
+	restore := accountSafeRestore(i18n.Default, nodestore.Restore{
 		Error:       "restic: unable to open sftp:backup-admin@internal.example:/root/archive",
 		Detail:      "/var/lib/gniza/staging/restore-studio",
 		ArchivePath: "/var/lib/gniza/staging/restore-studio/account.tar",
@@ -110,7 +111,7 @@ func TestAccountRestoreHistoryDoesNotExposeRootDiagnostics(t *testing.T) {
 	// A hint is the one part of a failure written for the customer, so it
 	// replaces the generic message rather than being swept away with the
 	// operator's.
-	withHint := accountSafeRestore(nodestore.Restore{
+	withHint := accountSafeRestore(i18n.Default, nodestore.Restore{
 		Error: "agent: c1 no longer has the database(s) c1_shop",
 		Hint:  "The database c1_shop is not on the account any more. Create it again first.",
 	})
@@ -732,7 +733,7 @@ func TestDirectAdminOffersWhatItsBackupsCanGiveUpAsACopy(t *testing.T) {
 		t.Helper()
 		view.Account = "studio"
 		view.Kinds = directadmin.offeredUserKinds()
-		view.CopyNote = directadmin.copyNote()
+		view.CopyNote = i18n.T(i18n.Default, directadmin.copyNote())
 		view.Links = userLinks{}
 		view.Panel = "DirectAdmin"
 		view.Downloads, view.DeliversToHome, view.PutsBack = true, true, false
@@ -794,11 +795,11 @@ func TestDirectAdminOffersWhatItsBackupsCanGiveUpAsACopy(t *testing.T) {
 // account page told the customer their destination could not be read
 // and to ask their host; the destination was fine.
 func TestALockedRepositoryIsSaidToBeBusyNotBroken(t *testing.T) {
-	busy := browseErrorMessage(fmt.Errorf("resticrun: snapshots: %w: restic exited 11", resticrun.ErrLocked))
+	busy := browseErrorMessage(i18n.Default, fmt.Errorf("resticrun: snapshots: %w: restic exited 11", resticrun.ErrLocked))
 	if !strings.Contains(busy, "being checked") || strings.Contains(busy, "Ask your host") {
 		t.Errorf("a locked repository reads as %q", busy)
 	}
-	broken := browseErrorMessage(errors.New("resticrun: repository does not exist"))
+	broken := browseErrorMessage(i18n.Default, errors.New("resticrun: repository does not exist"))
 	if !strings.Contains(broken, "Ask your host") {
 		t.Errorf("a broken destination reads as %q", broken)
 	}

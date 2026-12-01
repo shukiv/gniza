@@ -23,10 +23,10 @@
 
 {{define "runstate"}}
   {{$s := printf "%s" .}}
-  {{if eq $s "success"}}<span class="cpr:pill cpr:badge-success">Success</span>
-  {{else if eq $s "partial_success"}}<span class="cpr:pill cpr:badge-warning">Partial</span>
-  {{else if eq $s "failed"}}<span class="cpr:pill cpr:badge-error">Failed</span>
-  {{else if eq $s "running"}}<span class="cpr:pill cpr:badge-info"><span class="cpr:loading cpr:loading-spinner cpr:loading-xs"></span>Running</span>
+  {{if eq $s "success"}}<span class="cpr:pill cpr:badge-success">{{t "common.run.success"}}</span>
+  {{else if eq $s "partial_success"}}<span class="cpr:pill cpr:badge-warning">{{t "common.run.partial_success"}}</span>
+  {{else if eq $s "failed"}}<span class="cpr:pill cpr:badge-error">{{t "common.run.failed"}}</span>
+  {{else if eq $s "running"}}<span class="cpr:pill cpr:badge-info"><span class="cpr:loading cpr:loading-spinner cpr:loading-xs"></span>{{t "common.run.running"}}</span>
   {{else}}<span class="cpr:pill cpr:badge-ghost">{{$s}}</span>{{end}}
 {{end}}
 

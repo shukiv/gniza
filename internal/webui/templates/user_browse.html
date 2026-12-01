@@ -2,9 +2,9 @@
 {{$data := .Data}}
 <section class="cpr:flex cpr:flex-wrap cpr:items-end cpr:gap-3" data-user-heading>
   <div class="cpr:mr-auto">
-    <div class="cpr:text-xs cpr:text-base-content/70 cpr:mb-1 cpr:flex cpr:items-center cpr:gap-1.5"><a class="cpr:link cpr:link-primary cpr:link-hover" href="{{$data.Links.URL "index"}}">Overview</a><span aria-hidden="true">›</span><span>{{if $data.Downloads}}Restore &amp; download{{else}}Restore{{end}}</span></div>
-    <h1 class="cpr:page-title">{{if $data.Downloads}}Restore &amp; download{{else}}Restore{{end}}</h1>
-    <p class="cpr:page-sub">Choose a restore point, then choose what to put back{{if $data.Downloads}} or download{{end}}.</p>
+    <div class="cpr:text-xs cpr:text-base-content/70 cpr:mb-1 cpr:flex cpr:items-center cpr:gap-1.5"><a class="cpr:link cpr:link-primary cpr:link-hover" href="{{$data.Links.URL "index"}}">{{t "user.layout.overview"}}</a><span aria-hidden="true">›</span><span>{{if $data.Downloads}}{{t "user.layout.restore_download"}}{{else}}{{t "user.layout.restore"}}{{end}}</span></div>
+    <h1 class="cpr:page-title">{{if $data.Downloads}}{{t "user.layout.restore_download"}}{{else}}{{t "user.layout.restore"}}{{end}}</h1>
+    <p class="cpr:page-sub">{{if $data.Downloads}}{{t "user.browse.intro_download"}}{{else}}{{t "user.browse.intro"}}{{end}}</p>
   </div>
 </section>
 
@@ -20,7 +20,7 @@
       <input type="hidden" name="repository" value="{{$data.Repository}}">
       {{if $data.Kind}}<input type="hidden" name="item" value="{{$data.Kind}}">{{end}}
       <div>
-        <label class="cpr:field-label" for="snapshot">Restore point</label>
+        <label class="cpr:field-label" for="snapshot">{{t "user.browse.point"}}</label>
         <select class="cpr:select cpr:select-sm cpr:w-full cpr:mono" id="snapshot" name="snapshot" onchange="this.form.submit()">
           {{range $data.Snapshots}}
           <option value="{{.ID}}" {{if eq .ID $data.Snapshot}}selected{{end}}>{{stamp .Time}} · {{agoTime .Time}}</option>
@@ -28,10 +28,10 @@
         </select>
       </div>
       <div class="cpr:flex cpr:min-h-8 cpr:flex-col cpr:justify-center cpr:md:ps-4 cpr:md:border-s cpr:md:border-base-300">
-        <span class="cpr:k">Selected backup</span>
+        <span class="cpr:k">{{t "user.browse.selected"}}</span>
         <strong class="cpr:mono">{{stamp $data.SnapshotAt}}</strong>
       </div>
-      <noscript><button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit">Show restore point</button></noscript>
+      <noscript><button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit">{{t "user.browse.show"}}</button></noscript>
     </form>
   </div>
 </section>
@@ -39,25 +39,24 @@
 {{if not $data.Basket.Empty}}
 <section class="cpr:panel cpr:overflow-hidden" aria-labelledby="basket-title" data-recovery-panel>
   <div class="cpr:pad cpr:border-b cpr:border-base-300">
-    <p class="cpr:k cpr:mb-1">Your recovery basket</p>
-    <h2 id="basket-title" class="cpr:section-title">{{$data.BasketCount}} chosen from the backup taken {{stamp $data.SnapshotAt}}</h2>
-    <p class="cpr:hint">These come back in one go, so a database and the users that open it
-    arrive together rather than one after the other.</p>
+    <p class="cpr:k cpr:mb-1">{{t "user.browse.basket_eyebrow"}}</p>
+    <h2 id="basket-title" class="cpr:section-title">{{t "user.browse.basket_title" "count" $data.BasketCount "when" (stamp $data.SnapshotAt)}}</h2>
+    <p class="cpr:hint">{{t "user.browse.basket_hint"}}</p>
   </div>
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm">
-    <thead><tr><th>Part of your account</th><th>What you chose</th><th class="cpr:text-right"><span class="cpr:sr-only">Remove</span></th></tr></thead>
+    <thead><tr><th>{{t "user.browse.col_part"}}</th><th>{{t "user.browse.col_chosen"}}</th><th class="cpr:text-right"><span class="cpr:sr-only">{{t "user.browse.remove"}}</span></th></tr></thead>
     <tbody>
       {{range $data.BasketRows}}
       <tr>
-        <td class="cpr:font-semibold">{{.Title}}{{if not .Applies}} <span class="cpr:pill cpr:badge-warning">download only</span>{{end}}</td>
-        <td>{{if .Names}}{{range $i, $name := .Names}}{{if $i}}, {{end}}{{$name}}{{end}}{{else}}<span class="cpr:text-base-content/70">All of them</span>{{end}}</td>
+        <td class="cpr:font-semibold">{{.Title}}{{if not .Applies}} <span class="cpr:pill cpr:badge-warning">{{t "user.browse.download_only"}}</span>{{end}}</td>
+        <td>{{if .Names}}{{range $i, $name := .Names}}{{if $i}}, {{end}}{{$name}}{{end}}{{else}}<span class="cpr:text-base-content/70">{{t "user.browse.all_of_them"}}</span>{{end}}</td>
         <td class="cpr:text-right cpr:whitespace-nowrap">
           <form method="post" action="{{$data.Links.URL "restore"}}" class="cpr:inline-block cpr:align-middle">
             <input type="hidden" name="csrf" value="{{$.CSRF}}">
             <input type="hidden" name="repository" value="{{$data.Repository}}">
             <input type="hidden" name="snapshot" value="{{$data.Snapshot}}">
             <input type="hidden" name="item" value="{{.Kind}}">
-            <button class="cpr:btn cpr:btn-xs cpr:btn-ghost" type="submit" name="action" value="remove">Remove</button>
+            <button class="cpr:btn cpr:btn-xs cpr:btn-ghost" type="submit" name="action" value="remove">{{t "user.browse.remove"}}</button>
           </form>
         </td>
       </tr>
@@ -73,19 +72,14 @@
       {{if $data.BasketCanApply}}
       <label class="cpr:flex cpr:items-start cpr:gap-3 cpr:flex-[1_1_34ch] cpr:min-w-0 cpr:me-auto cpr:text-xs cpr:leading-normal cpr:cursor-pointer cpr:max-md:me-0">
         <input type="checkbox" class="cpr:checkbox cpr:checkbox-sm cpr:mt-0.5 cpr:shrink-0" name="confirm" value="1" required>
-        <span><b>Put all of this back into my account.</b> What is there now is replaced by what
-        was in the backup, and anything added since is lost.{{if $data.Downloads}} Leave it unticked to download one
-        package with everything in it instead.{{end}}</span>
+        <span><b>{{t "user.browse.basket_confirm_lead"}}</b> {{t "user.browse.basket_confirm_body"}}{{if $data.Downloads}} {{t "user.browse.basket_confirm_download"}}{{end}}</span>
       </label>
       {{else}}
-      <div class="cpr:me-auto cpr:max-md:me-0"><b>This basket is a {{if $data.DeliversToHome}}copy for your home directory{{else}}download{{end}}</b><p class="cpr:hint">{{if $data.PutsBack}}{{$data.BasketBlocker}} cannot be
-      put back by Gniza yet, and a basket goes back whole or not at all. Remove it above to
-      put the rest straight into your account.{{else}}Putting a part of your account back is not something Gniza does on {{$data.Panel}} yet. The copy
-      is yours to download{{if $data.DeliversToHome}} from <span class="cpr:mono">gniza-downloads</span> in your home directory{{end}}.{{end}}</p></div>
+      <div class="cpr:me-auto cpr:max-md:me-0"><b>{{if $data.DeliversToHome}}{{t "user.browse.basket_is_home"}}{{else}}{{t "user.browse.basket_is_download"}}{{end}}</b><p class="cpr:hint">{{if $data.PutsBack}}{{t "user.browse.basket_blocked" "part" $data.BasketBlocker}}{{else if $data.DeliversToHome}}{{th "user.browse.basket_copies_home" "panel" $data.Panel "folder" (mono "gniza-downloads")}}{{else}}{{t "user.browse.basket_copies" "panel" $data.Panel}}{{end}}</p></div>
       {{end}}
       <div class="cpr:flex cpr:gap-3 cpr:shrink-0 cpr:max-md:flex-col">
-        <button class="cpr:btn cpr:btn-sm cpr:max-md:w-full" type="submit" name="action" value="empty" formnovalidate>Empty the basket</button>
-        {{if $data.Downloads}}<button class="cpr:btn cpr:btn-sm {{if not $data.BasketCanApply}}cpr:btn-primary {{end}}cpr:max-md:w-full" type="submit" name="action" value="download" formnovalidate>{{if $data.DeliversToHome}}Save as one package to my home directory{{else}}Download as one package{{end}}</button>{{end}}
+        <button class="cpr:btn cpr:btn-sm cpr:max-md:w-full" type="submit" name="action" value="empty" formnovalidate>{{t "user.browse.empty_basket"}}</button>
+        {{if $data.Downloads}}<button class="cpr:btn cpr:btn-sm {{if not $data.BasketCanApply}}cpr:btn-primary {{end}}cpr:max-md:w-full" type="submit" name="action" value="download" formnovalidate>{{if $data.DeliversToHome}}{{t "user.browse.save_package_home"}}{{else}}{{t "user.browse.download_package"}}{{end}}</button>{{end}}
         {{if $data.BasketCanApply}}<button class="cpr:btn cpr:btn-sm cpr:btn-error cpr:btn-outline cpr:max-md:w-full" type="submit" name="action" value="restore">{{$data.BasketLabel}}</button>{{end}}
       </div>
     </div>
@@ -95,8 +89,8 @@
 
 <section aria-labelledby="recovery-kind-title">
   <div class="cpr:pb-1">
-    <h2 id="recovery-kind-title" class="cpr:section-title">What do you want to recover?</h2>
-    <p class="cpr:hint">Only data belonging to <b>{{$data.Account}}</b> is available here.</p>
+    <h2 id="recovery-kind-title" class="cpr:section-title">{{t "user.browse.kinds_title"}}</h2>
+    <p class="cpr:hint">{{th "user.browse.kinds_hint" "account" (strong $data.Account)}}</p>
   </div>
   <div class="cpr:grid cpr:gap-3 cpr:mt-3 cpr:grid-cols-3 cpr:max-md:grid-cols-2 cpr:max-sm:grid-cols-1">
     {{range $data.Kinds}}
@@ -128,7 +122,7 @@
 {{if $data.Kind}}
 <section class="cpr:panel cpr:overflow-hidden" data-recovery-panel>
   <div class="cpr:pad cpr:border-b cpr:border-base-300">
-    <p class="cpr:k cpr:mb-1">Selected recovery</p>
+    <p class="cpr:k cpr:mb-1">{{t "user.browse.selected_eyebrow"}}</p>
     <h2 class="cpr:section-title">{{$data.KindTitle $data.Kind}}</h2>
     <p class="cpr:hint">{{$data.KindDescription $data.Kind}}</p>
   </div>
@@ -143,38 +137,38 @@
     {{if $data.Path}}
     <div class="cpr:flex cpr:min-h-12 cpr:items-center cpr:justify-between cpr:gap-4 cpr:px-4 cpr:py-2 cpr:border-b cpr:border-base-300 cpr:bg-base-200">
       <div class="cpr:min-w-0">
-        <span class="cpr:k">Browsing</span>
+        <span class="cpr:k">{{t "user.browse.browsing"}}</span>
         <span class="cpr:mono cpr:block cpr:overflow-hidden cpr:text-ellipsis cpr:whitespace-nowrap cpr:text-base-content/70">{{$data.Here}}</span>
       </div>
-      {{if $data.Up}}<a class="cpr:btn cpr:btn-xs" href="{{$data.Links.URL "browse" "repository" $data.Repository "snapshot" $data.Snapshot "item" $data.Kind "path" $data.Up}}">Up one level</a>{{end}}
+      {{if $data.Up}}<a class="cpr:btn cpr:btn-xs" href="{{$data.Links.URL "browse" "repository" $data.Repository "snapshot" $data.Snapshot "item" $data.Kind "path" $data.Up}}">{{t "user.browse.up"}}</a>{{end}}
     </div>
     {{end}}
 
     {{if eq (printf "%s" $data.Kind) "files"}}
     <label class="cpr:flex cpr:items-start cpr:gap-3 cpr:px-4 cpr:py-3 cpr:border-b cpr:border-base-300 cpr:bg-primary/5 cpr:cursor-pointer">
       <input type="checkbox" class="cpr:checkbox cpr:checkbox-sm cpr:mt-0.5" name="name" value="{{$data.Path}}">
-      <span><b class="cpr:block">Select this whole folder</b><small class="cpr:block cpr:mt-0.5 cpr:text-base-content/70">Includes everything below <span class="cpr:mono">{{$data.Here}}</span>.</small></span>
+      <span><b class="cpr:block">{{t "user.browse.whole_folder"}}</b><small class="cpr:block cpr:mt-0.5 cpr:text-base-content/70">{{th "user.browse.whole_folder_hint" "path" (mono $data.Here)}}</small></span>
     </label>
     {{end}}
 
     {{if $data.Entries}}
     <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm">
-      <thead><tr><th class="cpr:w-10 cpr:text-center"><input type="checkbox" class="cpr:checkbox cpr:checkbox-xs" data-checkall hidden aria-label="Select everything listed"><span class="cpr:sr-only">Select</span></th><th>Name</th><th>Type</th><th class="cpr:text-right">Size</th></tr></thead>
+      <thead><tr><th class="cpr:w-10 cpr:text-center"><input type="checkbox" class="cpr:checkbox cpr:checkbox-xs" data-checkall hidden aria-label="{{t "user.browse.select_all"}}"><span class="cpr:sr-only">{{t "user.browse.select"}}</span></th><th>{{t "user.browse.col_name"}}</th><th>{{t "user.browse.col_type"}}</th><th class="cpr:text-right">{{t "user.browse.col_size"}}</th></tr></thead>
       <tbody>
         {{range $data.Entries}}
         <tr>
-          <td class="cpr:w-10 cpr:text-center">{{if .Item}}<input type="checkbox" class="cpr:checkbox cpr:checkbox-xs" name="name" value="{{.Item}}" aria-label="Select {{.Name}}">{{end}}</td>
+          <td class="cpr:w-10 cpr:text-center">{{if .Item}}<input type="checkbox" class="cpr:checkbox cpr:checkbox-xs" name="name" value="{{.Item}}" aria-label="{{t "user.browse.select_named" "name" .Name}}">{{end}}</td>
           <td class="cpr:font-semibold">
             {{if .Dir}}<a class="cpr:link cpr:link-primary cpr:link-hover" href="{{$data.Links.URL "browse" "repository" $data.Repository "snapshot" $data.Snapshot "item" $data.Kind "path" .Path}}">{{.Name}}/</a>{{else}}{{.Name}}{{end}}
           </td>
-          <td>{{if .Dir}}Folder{{else}}Item{{end}}</td>
+          <td>{{if .Dir}}{{t "user.browse.folder"}}{{else}}{{t "user.browse.item"}}{{end}}</td>
           <td class="cpr:text-right cpr:mono">{{if .Size}}{{bytes .Size}}{{else}}<span class="cpr:text-base-content/70">—</span>{{end}}</td>
         </tr>
         {{end}}
       </tbody>
     </table></div>
     {{else}}
-    <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p><b>No selectable items were found here.</b><br>Try a different restore point or ask your host to inspect this backup.</p></div>
+    <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p><b>{{t "user.browse.nothing_title"}}</b><br>{{t "user.browse.nothing_hint"}}</p></div>
     {{end}}
 
     {{template "recoveryactions" $data}}
@@ -187,7 +181,7 @@
     <input type="hidden" name="item" value="{{$data.Kind}}">
     <div class="cpr:pad cpr:flex cpr:items-start cpr:gap-3">
       <svg class="cpr:size-6 cpr:shrink-0 cpr:fill-none cpr:stroke-success cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-      <div><b>From the backup taken {{stamp $data.SnapshotAt}}</b><p class="cpr:hint">{{$data.PutBackNote}}</p></div>
+      <div><b>{{t "user.browse.from_backup" "when" (stamp $data.SnapshotAt)}}</b><p class="cpr:hint">{{$data.PutBackNote}}</p></div>
     </div>
 
     {{with $data.ItemsErr}}<div class="cpr:pad"><div class="cpr:alert cpr:alert-soft cpr:alert-warning"><div>{{.}}</div></div></div>{{end}}
@@ -195,13 +189,13 @@
     {{if $data.Items}}
     <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm">
       <thead><tr>
-        {{if $data.PicksItems}}<th class="cpr:w-10 cpr:text-center"><input type="checkbox" class="cpr:checkbox cpr:checkbox-xs" data-checkall hidden aria-label="Select everything listed"><span class="cpr:sr-only">Select</span></th>{{end}}
-        <th>In this restore point</th><th>Detail</th>
+        {{if $data.PicksItems}}<th class="cpr:w-10 cpr:text-center"><input type="checkbox" class="cpr:checkbox cpr:checkbox-xs" data-checkall hidden aria-label="{{t "user.browse.select_all"}}"><span class="cpr:sr-only">{{t "user.browse.select"}}</span></th>{{end}}
+        <th>{{t "user.browse.col_in_point"}}</th><th>{{t "user.browse.col_detail"}}</th>
       </tr></thead>
       <tbody>
         {{range $data.Items}}
         <tr>
-          {{if $data.PicksItems}}<td class="cpr:w-10 cpr:text-center">{{if .Name}}<input type="checkbox" class="cpr:checkbox cpr:checkbox-xs" name="name" value="{{.Name}}" aria-label="Select {{.Label}}">{{end}}</td>{{end}}
+          {{if $data.PicksItems}}<td class="cpr:w-10 cpr:text-center">{{if .Name}}<input type="checkbox" class="cpr:checkbox cpr:checkbox-xs" name="name" value="{{.Name}}" aria-label="{{t "user.browse.select_named" "name" .Label}}">{{end}}</td>{{end}}
           <td class="cpr:font-semibold">{{.Label}}</td>
           <td class="cpr:sublabel">{{if .Detail}}{{.Detail}}{{else}}<span class="cpr:text-base-content/70">—</span>{{end}}</td>
         </tr>
@@ -220,7 +214,7 @@
 {{else}}
 <div class="cpr:flex cpr:items-start cpr:gap-3 cpr:px-4 cpr:py-3 cpr:rounded-box cpr:border cpr:border-base-300 cpr:bg-base-200 cpr:text-xs cpr:text-base-content/70">
   <svg class="cpr:size-5 cpr:shrink-0 cpr:fill-none cpr:stroke-success cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-  <p><b class="cpr:text-base-content">Select a category to continue.</b> Everything here is yours alone. {{if $data.PutsBack}}Files, mail, databases and their users can be put straight back into the account{{if $data.Downloads}}; anything else is a private copy to download{{end}}.{{else}}Every part is a private copy{{if $data.DeliversToHome}}, saved in your home directory for you to download{{end}}; nothing on your account is changed.{{end}}</p>
+  <p><b class="cpr:text-base-content">{{t "user.browse.category_lead"}}</b> {{if $data.PutsBack}}{{if $data.Downloads}}{{t "user.browse.category_puts_back_download"}}{{else}}{{t "user.browse.category_puts_back"}}{{end}}{{else if $data.DeliversToHome}}{{t "user.browse.category_copies_home"}}{{else}}{{t "user.browse.category_copies"}}{{end}}</p>
 </div>
 {{end}}
 {{end}}
@@ -231,24 +225,18 @@
   {{if .CanApply}}
   <label class="cpr:flex cpr:items-start cpr:gap-3 cpr:flex-[1_1_34ch] cpr:min-w-0 cpr:me-auto cpr:text-xs cpr:leading-normal cpr:cursor-pointer cpr:max-md:me-0">
     <input type="checkbox" class="cpr:checkbox cpr:checkbox-sm cpr:mt-0.5 cpr:shrink-0" name="confirm" value="1" required>
-    <span><b>Put this back into my account.</b> What is there now is replaced by what was in
-    the backup, and anything added since is lost.{{if .Downloads}} Leave it unticked to download a copy instead.{{end}}</span>
+    <span><b>{{t "user.browse.confirm_lead"}}</b> {{t "user.browse.confirm_body"}}{{if .Downloads}} {{t "user.browse.confirm_download"}}{{end}}</span>
   </label>
   <div class="cpr:flex cpr:gap-3 cpr:shrink-0 cpr:max-md:flex-col">
-    <button class="cpr:btn cpr:btn-sm cpr:max-md:w-full" type="submit" name="action" value="add" formnovalidate>{{if .InBasket .Kind}}Update my basket{{else}}Add to my basket{{end}}</button>
-    {{if .Downloads}}<button class="cpr:btn cpr:btn-sm cpr:max-md:w-full" type="submit" name="action" value="download" formnovalidate>{{if .DeliversToHome}}Save a copy to my home directory{{else}}Download a copy{{end}}</button>{{end}}
+    <button class="cpr:btn cpr:btn-sm cpr:max-md:w-full" type="submit" name="action" value="add" formnovalidate>{{if .InBasket .Kind}}{{t "user.browse.update_basket"}}{{else}}{{t "user.browse.add_basket"}}{{end}}</button>
+    {{if .Downloads}}<button class="cpr:btn cpr:btn-sm cpr:max-md:w-full" type="submit" name="action" value="download" formnovalidate>{{if .DeliversToHome}}{{t "user.browse.save_copy_home"}}{{else}}{{t "user.browse.download_copy"}}{{end}}</button>{{end}}
     <button class="cpr:btn cpr:btn-sm cpr:btn-error cpr:btn-outline cpr:max-md:w-full" type="submit" name="action" value="restore">{{.PutBackLabel}}</button>
   </div>
   {{else}}
-  <div class="cpr:me-auto cpr:max-md:me-0"><b>{{if .DeliversToHome}}Save a private copy to your home directory{{else}}Download a private copy{{end}}</b><p class="cpr:hint">{{if .PutsBack}}Putting this part back is not something
-  Gniza does yet. DNS records, certificates, FTP logins and panel settings each need a change
-  the control panel makes rather than a file copied over another, and that is not built. Your host
-  can put it back from this copy.{{else}}Putting a part of your account back is not something Gniza does on {{.Panel}} yet.
-  {{if .DeliversToHome}}The copy lands in <span class="cpr:mono">gniza-downloads</span> in your home directory, where you can download it.{{end}} Your host
-  can put it back from this copy.{{end}}</p></div>
+  <div class="cpr:me-auto cpr:max-md:me-0"><b>{{if .DeliversToHome}}{{t "user.browse.private_copy_home"}}{{else}}{{t "user.browse.private_copy"}}{{end}}</b><p class="cpr:hint">{{if .PutsBack}}{{t "user.browse.not_built"}}{{else if .DeliversToHome}}{{th "user.browse.not_on_panel_home" "panel" .Panel "folder" (mono "gniza-downloads")}}{{else}}{{t "user.browse.not_on_panel" "panel" .Panel}}{{end}}</p></div>
   <div class="cpr:flex cpr:gap-3 cpr:shrink-0 cpr:max-md:flex-col">
-    <button class="cpr:btn cpr:btn-sm cpr:max-md:w-full" type="submit" name="action" value="add" formnovalidate>{{if .InBasket .Kind}}Update my basket{{else}}Add to my basket{{end}}</button>
-    {{if .Downloads}}<button class="cpr:btn cpr:btn-sm cpr:btn-primary cpr:max-md:w-full" type="submit" name="action" value="download">{{if .DeliversToHome}}Save a copy to my home directory{{else}}Download a copy{{end}}</button>{{end}}
+    <button class="cpr:btn cpr:btn-sm cpr:max-md:w-full" type="submit" name="action" value="add" formnovalidate>{{if .InBasket .Kind}}{{t "user.browse.update_basket"}}{{else}}{{t "user.browse.add_basket"}}{{end}}</button>
+    {{if .Downloads}}<button class="cpr:btn cpr:btn-sm cpr:btn-primary cpr:max-md:w-full" type="submit" name="action" value="download">{{if .DeliversToHome}}{{t "user.browse.save_copy_home"}}{{else}}{{t "user.browse.download_copy"}}{{end}}</button>{{end}}
   </div>
   {{end}}
 </div>

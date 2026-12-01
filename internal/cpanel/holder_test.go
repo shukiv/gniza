@@ -23,7 +23,7 @@ func TestCPanelSaysWhoItsAccountsAreAndWhoIsSuspended(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("active", "USER=active\nPLAN=gold\n")
+	write("active", "USER=active\nPLAN=gold\nLOCALE=pt_br\n")
 	write("byflag", "USER=byflag\nSUSPENDED=1\n")
 	write("byfile", "USER=byfile\n")
 	if err := os.WriteFile(filepath.Join(suspendedDir, "byfile"), nil, 0o600); err != nil {
@@ -51,6 +51,12 @@ func TestCPanelSaysWhoItsAccountsAreAndWhoIsSuspended(t *testing.T) {
 	}
 	if got := r.Package("byfile"); got != "" {
 		t.Errorf("Package(byfile) = %q, want none", got)
+	}
+	// The language the account reads cPanel in, for Gniza's page inside it.
+	for name, want := range map[string]string{"active": "pt_br", "byfile": "", "vanished": "", "../root": ""} {
+		if got := r.AccountLanguage(name); got != want {
+			t.Errorf("AccountLanguage(%q) = %q, want %q", name, got, want)
+		}
 	}
 }
 

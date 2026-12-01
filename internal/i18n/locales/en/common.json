@@ -1,0 +1,46 @@
+{
+  "run": {
+    "success": "Success",
+    "partial_success": "Partial",
+    "failed": "Failed",
+    "running": "Running"
+  },
+  "time": {
+    "never": "never",
+    "just_now": "just now",
+    "minutes_ago_one": "{{count}} min ago",
+    "minutes_ago_other": "{{count}} min ago",
+    "hours_ago_one": "{{count}} h ago",
+    "hours_ago_other": "{{count}} h ago",
+    "days_ago_one": "{{count}} day ago",
+    "days_ago_other": "{{count}} days ago"
+  },
+  "list": {
+    "two": "{{first}} and {{second}}",
+    "comma": "{{first}}, {{second}}",
+    "last": "{{first}} and {{last}}"
+  },
+  "theme": {
+    "label": "Colour theme",
+    "system_label": "Use system theme",
+    "system_title": "Match system",
+    "light_label": "Use light theme",
+    "light_title": "Light",
+    "dark_label": "Use dark theme",
+    "dark_title": "Dark"
+  },
+  "kind": {
+    "files": "Files or folders",
+    "website": "Website files",
+    "mailbox": "A mailbox",
+    "database": "A database",
+    "dns": "DNS records",
+    "ssl": "SSL certificates",
+    "settings": "Panel configuration",
+    "cron": "Cron jobs",
+    "domains": "Domains",
+    "ftp": "FTP accounts",
+    "dbusers": "Database users",
+    "system": "Server settings"
+  }
+}

@@ -5,16 +5,16 @@
 <section class="cpr:panel cpr:border-l-4 {{if $data.TotalPoints}}cpr:border-l-success{{else}}cpr:border-l-warning{{end}}" data-user-heading>
   <div class="cpr:pad cpr:flex cpr:flex-col cpr:gap-3 cpr:md:flex-row cpr:md:items-center">
     <div class="cpr:min-w-0 cpr:flex-1 cpr:flex cpr:flex-col cpr:gap-1">
-      <p class="cpr:k">Account backup</p>
+      <p class="cpr:k">{{t "user.home.eyebrow"}}</p>
       {{if $data.TotalPoints}}
-      <h1 class="cpr:page-title">Last backup {{agoTime $data.Latest}}. {{$data.TotalPoints}} restore point{{if ne $data.TotalPoints 1}}s{{end}} to choose from.</h1>
-      <p class="cpr:text-base-content/70">Browse the restore points for <b class="cpr:text-base-content">{{$data.Account}}</b>, put back what was lost{{if $data.Downloads}}, or download a copy{{end}}.</p>
+      <h1 class="cpr:page-title">{{t "user.home.headline" "count" $data.TotalPoints "when" (agoTime $data.Latest)}}</h1>
+      <p class="cpr:text-base-content/70">{{if $data.Downloads}}{{th "user.home.intro_download" "account" (strong $data.Account)}}{{else}}{{th "user.home.intro" "account" (strong $data.Account)}}{{end}}</p>
       {{else}}
-      <h1 class="cpr:page-title">No backup of your account is available yet.</h1>
-      <p class="cpr:text-base-content/70">Your host sets up where and when <b class="cpr:text-base-content">{{$data.Account}}</b> is backed up. Once one has run, its restore points appear here.</p>
+      <h1 class="cpr:page-title">{{t "user.home.none_title"}}</h1>
+      <p class="cpr:text-base-content/70">{{th "user.home.none_intro" "account" (strong $data.Account)}}</p>
       {{end}}
     </div>
-    {{if $data.TotalPoints}}<a class="cpr:btn cpr:btn-sm cpr:btn-primary cpr:shrink-0" href="{{$data.Links.URL "browse"}}">Choose a restore point</a>{{end}}
+    {{if $data.TotalPoints}}<a class="cpr:btn cpr:btn-sm cpr:btn-primary cpr:shrink-0" href="{{$data.Links.URL "browse"}}">{{t "user.home.choose"}}</a>{{end}}
   </div>
 </section>
 
@@ -22,51 +22,51 @@
 <div class="cpr:alert cpr:alert-soft cpr:alert-warning"><div>{{.}}</div></div>
 {{end}}
 
-<section class="cpr:grid cpr:gap-3 {{if $data.Downloads}}cpr:sm:grid-cols-3{{else}}cpr:sm:grid-cols-2{{end}}" aria-label="Backup summary">
+<section class="cpr:grid cpr:gap-3 {{if $data.Downloads}}cpr:sm:grid-cols-3{{else}}cpr:sm:grid-cols-2{{end}}" aria-label="{{t "user.home.summary_label"}}">
   <div class="cpr:flex cpr:items-center cpr:gap-3 cpr:rounded-box cpr:border cpr:border-base-300 cpr:bg-base-100 cpr:p-3">
     <svg class="cpr:size-6 cpr:text-primary cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="m9 15 3-3 3 3"/><path d="M12 12v9"/></svg>
-    <div><p class="cpr:text-lg cpr:font-semibold cpr:mono cpr:leading-tight">{{$data.TotalPoints}}</p><p class="cpr:text-xs cpr:text-base-content/60">restore points</p></div>
+    <div><p class="cpr:text-lg cpr:font-semibold cpr:mono cpr:leading-tight">{{$data.TotalPoints}}</p><p class="cpr:text-xs cpr:text-base-content/60">{{t "user.home.stat_points"}}</p></div>
   </div>
   <div class="cpr:flex cpr:items-center cpr:gap-3 cpr:rounded-box cpr:border cpr:border-base-300 cpr:bg-base-100 cpr:p-3">
     <svg class="cpr:size-6 cpr:text-primary cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-    <div><p class="cpr:text-lg cpr:font-semibold cpr:mono cpr:leading-tight">{{if $data.TotalPoints}}{{agoTime $data.Latest}}{{else}}—{{end}}</p><p class="cpr:text-xs cpr:text-base-content/60">latest backup</p></div>
+    <div><p class="cpr:text-lg cpr:font-semibold cpr:mono cpr:leading-tight">{{if $data.TotalPoints}}{{agoTime $data.Latest}}{{else}}—{{end}}</p><p class="cpr:text-xs cpr:text-base-content/60">{{t "user.home.stat_latest"}}</p></div>
   </div>
   {{if $data.Downloads}}<div class="cpr:flex cpr:items-center cpr:gap-3 cpr:rounded-box cpr:border cpr:border-base-300 cpr:bg-base-100 cpr:p-3">
     <svg class="cpr:size-6 cpr:text-primary cpr:shrink-0 cpr:fill-none cpr:stroke-current cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
-    <div><p class="cpr:text-lg cpr:font-semibold cpr:mono cpr:leading-tight">{{$data.Ready}}</p><p class="cpr:text-xs cpr:text-base-content/60">{{if $data.DeliversToHome}}copies in your home directory{{else}}ready to download{{end}}</p></div>
+    <div><p class="cpr:text-lg cpr:font-semibold cpr:mono cpr:leading-tight">{{$data.Ready}}</p><p class="cpr:text-xs cpr:text-base-content/60">{{if $data.DeliversToHome}}{{t "user.home.stat_home"}}{{else}}{{t "user.home.stat_ready"}}{{end}}</p></div>
   </div>{{end}}
 </section>
 
 <section class="cpr:panel">
   <div class="cpr:flex cpr:items-center cpr:gap-3 cpr:px-4 cpr:py-3 cpr:border-b cpr:border-base-300">
-    <h2 class="cpr:section-title">Available restore points</h2>
-    <span class="cpr:text-xs cpr:text-base-content/60 cpr:ml-auto">Your host controls the schedule and retention period.</span>
+    <h2 class="cpr:section-title">{{t "user.home.points_title"}}</h2>
+    <span class="cpr:text-xs cpr:text-base-content/60 cpr:ml-auto">{{t "user.home.points_hint"}}</span>
   </div>
   {{if $data.Repositories}}
   <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm">
-    <thead><tr><th>Backup destination</th><th>Restore points</th><th>Most recent</th><th class="cpr:text-right"><span class="cpr:sr-only">Action</span></th></tr></thead>
+    <thead><tr><th>{{t "user.home.col_destination"}}</th><th>{{t "user.home.col_points"}}</th><th>{{t "user.home.col_recent"}}</th><th class="cpr:text-right"><span class="cpr:sr-only">{{t "user.home.col_action"}}</span></th></tr></thead>
     <tbody>
       {{range $data.Repositories}}
       <tr class="{{if .Snapshots}}cpr:stripe-ok{{else}}cpr:stripe-bad{{end}}">
         <td class="cpr:font-semibold">{{.Name}}</td>
         <td class="cpr:mono">{{.Snapshots}}</td>
-        <td class="cpr:whitespace-nowrap">{{if .Snapshots}}<span class="cpr:mono">{{stamp .Latest}}</span><div class="cpr:sublabel">{{agoTime .Latest}}</div>{{else}}<span class="cpr:text-base-content/70">Nothing yet</span>{{end}}</td>
+        <td class="cpr:whitespace-nowrap">{{if .Snapshots}}<span class="cpr:mono">{{stamp .Latest}}</span><div class="cpr:sublabel">{{agoTime .Latest}}</div>{{else}}<span class="cpr:text-base-content/70">{{t "user.home.nothing_yet"}}</span>{{end}}</td>
         <td class="cpr:text-right cpr:whitespace-nowrap"><div class="cpr:join">
-          {{if .Snapshots}}<a class="cpr:btn cpr:btn-xs cpr:btn-primary cpr:join-item" href="{{$data.Links.URL "browse" "repository" .ID}}">Browse backups</a>{{end}}
+          {{if .Snapshots}}<a class="cpr:btn cpr:btn-xs cpr:btn-primary cpr:join-item" href="{{$data.Links.URL "browse" "repository" .ID}}">{{t "user.home.browse"}}</a>{{end}}
         </div></td>
       </tr>
       {{end}}
     </tbody>
   </table></div>
   {{else}}
-  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p><b>No backup destination is available yet.</b><br>Your host sets up where account backups are kept.</p></div>
+  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p><b>{{t "user.home.no_destination_title"}}</b><br>{{t "user.home.no_destination_hint"}}</p></div>
   {{end}}
 </section>
 
 <section class="cpr:panel">
   <div class="cpr:flex cpr:items-center cpr:gap-3 cpr:px-4 cpr:py-3 cpr:border-b cpr:border-base-300">
-    <h2 class="cpr:section-title">Recovery activity</h2>
-    <span class="cpr:text-xs cpr:text-base-content/60 cpr:ml-auto">Everything here belongs to this {{$.Panel}} account and nobody else can see it.</span>
+    <h2 class="cpr:section-title">{{t "user.home.activity_title"}}</h2>
+    <span class="cpr:text-xs cpr:text-base-content/60 cpr:ml-auto">{{t "user.home.activity_hint" "panel" $.Panel}}</span>
   </div>
   {{if $data.Restores}}
   <ul class="cpr:flex cpr:flex-col cpr:divide-y cpr:divide-base-300 cpr:px-4" data-live="user-restores">
@@ -76,25 +76,21 @@
       <span class="cpr:status {{if eq $s "success"}}cpr:status-success{{else if eq $s "failed"}}cpr:status-error{{else if eq $s "partial_success"}}cpr:status-warning{{else}}cpr:status-info{{end}} cpr:mt-1.5 cpr:shrink-0" aria-hidden="true"></span>
       <span class="cpr:min-w-0 cpr:flex-1">
         <span class="cpr:mono cpr:text-xs cpr:text-base-content/60">{{stamp .QueuedAt}} · {{agoTime .QueuedAt}}</span>
-        <span class="cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-2"><b>{{$data.RestoreTitle .}}</b> <span class="cpr:text-base-content/70">{{if .Apply}}restored into the account{{else}}copied to download{{end}}</span> {{template "runstate" .Status}}</span>
+        <span class="cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-2"><b>{{$data.RestoreTitle .}}</b> <span class="cpr:text-base-content/70">{{if .Apply}}{{t "user.home.restored"}}{{else}}{{t "user.home.copied"}}{{end}}</span> {{template "runstate" .Status}}</span>
         {{if and .Applied .Detail}}<span class="cpr:block cpr:text-xs cpr:text-base-content/70">{{.Detail}}</span>{{end}}
-        {{if .Collectable}}{{else if .Applied}}<span class="cpr:block cpr:text-xs cpr:text-base-content/60">Nothing to download: it is in your account.</span>
+        {{if .Collectable}}{{else if .Applied}}<span class="cpr:block cpr:text-xs cpr:text-base-content/60">{{t "user.home.in_account"}}</span>
         {{else if .Error}}<span class="cpr:block cpr:text-xs cpr:text-error">{{.Error}}</span>{{end}}
       </span>
-      {{if and .Collectable $data.DeliversToHome}}<span class="cpr:flex cpr:flex-col cpr:items-end cpr:gap-1 cpr:shrink-0 cpr:self-center"><span class="cpr:mono cpr:text-xs">{{$data.HomeFile .}}</span><a class="cpr:btn cpr:btn-xs cpr:btn-primary" href="{{$data.HomeFolderURL .}}">Open in File Manager</a></span>{{else if and .Collectable $data.Downloads}}<a class="cpr:btn cpr:btn-xs cpr:btn-primary cpr:shrink-0 cpr:self-center" href="{{$data.Links.URL "download" "id" .ID}}">Download package</a>{{end}}
+      {{if and .Collectable $data.DeliversToHome}}<span class="cpr:flex cpr:flex-col cpr:items-end cpr:gap-1 cpr:shrink-0 cpr:self-center"><span class="cpr:mono cpr:text-xs">{{$data.HomeFile .}}</span><a class="cpr:btn cpr:btn-xs cpr:btn-primary" href="{{$data.HomeFolderURL .}}">{{t "user.home.open_file_manager"}}</a></span>{{else if and .Collectable $data.Downloads}}<a class="cpr:btn cpr:btn-xs cpr:btn-primary cpr:shrink-0 cpr:self-center" href="{{$data.Links.URL "download" "id" .ID}}">{{t "user.home.download_package"}}</a>{{end}}
     </li>
     {{end}}
   </ul>
   {{else}}
-  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>No recovery packages have been requested.</p></div>
+  <div class="cpr:px-4 cpr:py-6 cpr:text-center cpr:text-base-content/70"><p>{{t "user.home.no_activity"}}</p></div>
   {{end}}
   <div class="cpr:flex cpr:items-start cpr:gap-3 cpr:px-4 cpr:py-3 cpr:border-t cpr:border-base-300 cpr:bg-base-200 cpr:text-xs cpr:text-base-content/70 cpr:rounded-b-box">
     <svg class="cpr:size-5 cpr:shrink-0 cpr:fill-none cpr:stroke-success cpr:stroke-[1.8]" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-    <p>{{if $data.PutsBack}}<b class="cpr:text-base-content">You choose what happens.</b> Files, mail, databases and their users can be put straight
-    back into the account, replacing what is there now. {{if $data.Downloads}}Everything else is prepared as a copy to
-    download, and nothing{{else}}Nothing{{end}} is changed until you ask for it.{{else}}<b class="cpr:text-base-content">Nothing on your account is changed here.</b> Every part of a backup is
-    prepared as a copy{{if $data.DeliversToHome}} and saved in your home directory under <span class="cpr:mono">gniza-downloads</span>, where you can
-    download it{{end}}. Putting a part back into the live account is not something Gniza does on {{$data.Panel}} yet; your host can, from the copy.{{end}}</p>
+    <p>{{if $data.PutsBack}}<b class="cpr:text-base-content">{{t "user.home.choose_lead"}}</b> {{if $data.Downloads}}{{t "user.home.choose_body_download"}}{{else}}{{t "user.home.choose_body"}}{{end}}{{else}}<b class="cpr:text-base-content">{{t "user.home.copies_lead"}}</b> {{if $data.DeliversToHome}}{{th "user.home.copies_body_home" "folder" (mono "gniza-downloads") "panel" $data.Panel}}{{else}}{{t "user.home.copies_body" "panel" $data.Panel}}{{end}}{{end}}</p>
   </div>
 </section>
 {{end}}

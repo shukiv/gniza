@@ -14,6 +14,7 @@ import (
 	"github.com/shukiv/gniza/internal/agent"
 	"github.com/shukiv/gniza/internal/answer"
 	"github.com/shukiv/gniza/internal/human"
+	"github.com/shukiv/gniza/internal/i18n"
 	"github.com/shukiv/gniza/internal/nodestore"
 	"github.com/shukiv/gniza/internal/notify"
 	"github.com/shukiv/gniza/internal/update"
@@ -63,6 +64,10 @@ type page struct {
 	// name on DirectAdmin: they do not exist there, so the copy that
 	// names them is written twice rather than substituted.
 	Cpanel bool
+	// Lang is the language the page speaks, as HTML's lang attribute
+	// takes it, and Dir the way it is written.
+	Lang string
+	Dir  string
 }
 
 // updateNotice is a release newer than the one running here.
@@ -101,8 +106,10 @@ func (s *Server) renderStatus(
 	// allowed to see it.
 	w.Header().Set("Cache-Control", "no-store, max-age=0")
 	w.Header().Set("Pragma", "no-cache")
+	lang := s.languageFor(r)
 	view := page{
 		Title: title, Nav: nav, CSRF: csrf,
+		Lang: i18n.HTMLLang(lang), Dir: i18n.Dir(lang),
 		Flash: flashFrom(r), Data: data, Assets: s.assets,
 		Fonts:          fontFaces(fontBaseFor(r)),
 		LiveURL:        liveURLFor(r),
@@ -141,9 +148,9 @@ func (s *Server) renderStatus(
 
 	// Rendered to a buffer first: a template that fails halfway through
 	// would otherwise leave a half-written page with a 200 on it.
-	set, known := s.templates[name]
-	if !known {
-		s.log.Error("no such template", "template", name)
+	set, err := s.pageIn(name, lang)
+	if err != nil {
+		s.log.Error("no template", "template", name, "language", lang, "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
@@ -268,7 +275,7 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, status int, err er
 func (s *Server) failUser(w http.ResponseWriter, r *http.Request, status int, err error) {
 	s.log.Error("account request failed", "account", accountOf(r),
 		"path", r.URL.Path, "error", err)
-	http.Error(w, "Gniza could not complete that request.", status)
+	http.Error(w, i18n.T(s.languageFor(r), "user.refused.failed"), status)
 }
 
 func flashFrom(r *http.Request) *flash {
@@ -296,11 +303,23 @@ func (s *Server) renderUser(w http.ResponseWriter, r *http.Request, name string,
 	case "user_logs.html":
 		nav = "logs"
 	}
-	s.renderWithCSRF(w, r, name, "Backups", nav, data, s.userCSRFToken(accountOf(r)))
+	s.renderWithCSRF(w, r, name, i18n.T(s.languageFor(r), "user.title"), nav, data, s.userCSRFToken(accountOf(r)))
 }
 
+// templateFuncs are the functions every page is parsed with. The ones that
+// put words on the page speak English here; pageIn gives each language a
+// copy of its own (spoken).
 func templateFuncs() template.FuncMap {
-	return template.FuncMap{
+	funcs := template.FuncMap{
+		// strong and mono are a value put into a sentence, in bold or in
+		// the code face: the program builds the markup, and a translation
+		// only says where it goes (i18n.HTML).
+		"strong": func(value any) template.HTML {
+			return template.HTML(`<b class="cpr:text-base-content">` + template.HTMLEscapeString(fmt.Sprint(value)) + `</b>`) //nolint:gosec // escaped
+		},
+		"mono": func(value any) template.HTML {
+			return template.HTML(`<span class="cpr:mono">` + template.HTMLEscapeString(fmt.Sprint(value)) + `</span>`) //nolint:gosec // escaped
+		},
 		"bytes": humanBytes,
 		// kindTitle and eventTitle name a stored channel's kind and
 		// events the way the operator chose them, rather than showing
@@ -430,16 +449,6 @@ func templateFuncs() template.FuncMap {
 			}
 			return total
 		},
-		"ago": humanAgo,
-		"agoTime": func(t time.Time) string {
-			return humanAgo(&t)
-		},
-		"stamp": func(t time.Time) string {
-			if t.IsZero() {
-				return "never"
-			}
-			return t.Local().Format("2006-01-02 15:04")
-		},
 		"stampPtr": func(t *time.Time) string {
 			if t == nil {
 				return "—"
@@ -456,6 +465,57 @@ func templateFuncs() template.FuncMap {
 		"lower": strings.ToLower,
 		"title": strings.Title, //nolint:staticcheck // ASCII labels only
 	}
+	for name, fn := range spoken(i18n.Default) {
+		funcs[name] = fn
+	}
+	return funcs
+}
+
+// spoken are the functions that put words on a page, in lang: t for words,
+// th for words with a value built as HTML in them, and the dates and times
+// that read as words.
+func spoken(lang string) template.FuncMap {
+	return template.FuncMap{
+		"t":   func(key string, args ...any) string { return i18n.T(lang, key, args...) },
+		"th":  func(key string, args ...any) template.HTML { return i18n.HTML(lang, key, args...) },
+		"ago": func(t *time.Time) string { return humanAgoIn(lang, t) },
+		"agoTime": func(t time.Time) string {
+			return humanAgoIn(lang, &t)
+		},
+		"stamp": func(t time.Time) string {
+			if t.IsZero() {
+				return i18n.T(lang, "common.time.never")
+			}
+			return t.Local().Format("2006-01-02 15:04")
+		},
+	}
+}
+
+// pageIn is the page's template set speaking lang. The sets parsed at start
+// are never executed -- html/template will not copy a set once it has run
+// -- so every language, English too, draws from a copy of its own, made the
+// first time it is asked for.
+func (s *Server) pageIn(name, lang string) (*template.Template, error) {
+	s.spokenMu.Lock()
+	defer s.spokenMu.Unlock()
+	key := lang + "/" + name
+	if set, ok := s.spoken[key]; ok {
+		return set, nil
+	}
+	base, known := s.templates[name]
+	if !known {
+		return nil, fmt.Errorf("no page %s", name)
+	}
+	set, err := base.Clone()
+	if err != nil {
+		return nil, err
+	}
+	set.Funcs(spoken(lang))
+	if s.spoken == nil {
+		s.spoken = map[string]*template.Template{}
+	}
+	s.spoken[key] = set
+	return set, nil
 }
 
 func humanBytes(value uint64) string { return human.Bytes(value) }
@@ -475,19 +535,22 @@ func humanTook(d time.Duration) string {
 	}
 }
 
-func humanAgo(t *time.Time) string {
+func humanAgo(t *time.Time) string { return humanAgoIn(i18n.Default, t) }
+
+// humanAgoIn is how long ago t was, in lang.
+func humanAgoIn(lang string, t *time.Time) string {
 	if t == nil || t.IsZero() {
-		return "never"
+		return i18n.T(lang, "common.time.never")
 	}
 	elapsed := time.Since(*t)
 	switch {
 	case elapsed < time.Minute:
-		return "just now"
+		return i18n.T(lang, "common.time.just_now")
 	case elapsed < time.Hour:
-		return fmt.Sprintf("%d min ago", int(elapsed.Minutes()))
+		return i18n.T(lang, "common.time.minutes_ago", "count", int(elapsed.Minutes()))
 	case elapsed < 48*time.Hour:
-		return fmt.Sprintf("%d h ago", int(elapsed.Hours()))
+		return i18n.T(lang, "common.time.hours_ago", "count", int(elapsed.Hours()))
 	default:
-		return fmt.Sprintf("%d days ago", int(elapsed.Hours()/24))
+		return i18n.T(lang, "common.time.days_ago", "count", int(elapsed.Hours()/24))
 	}
 }

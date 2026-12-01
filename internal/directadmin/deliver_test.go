@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/shukiv/gniza/internal/i18n"
 	"github.com/shukiv/gniza/internal/panel"
 )
 
@@ -116,7 +117,7 @@ func TestCopiesOnlyWhatTheSplitBackupCanGiveUp(t *testing.T) {
 			t.Errorf("a copy of %q is offered, and the backup has nothing to take it out of", kind)
 		}
 	}
-	if note := real.CopyNote(); !strings.Contains(note, "whole-account copy") {
+	if note := i18n.T(i18n.Default, real.CopyNote()); !strings.Contains(note, "whole-account copy") {
 		t.Errorf("the note does not say where the rest is: %q", note)
 	}
 }

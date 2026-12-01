@@ -46,12 +46,10 @@ func (r *Real) CopiesItem(kind string) bool {
 	return false
 }
 
-// CopyNote tells the account holder where the rest is.
-func (r *Real) CopyNote() string {
-	return "Databases, database users, cron jobs, domains, DNS records, FTP logins " +
-		"and certificates travel inside the whole-account copy. A copy of one of " +
-		"them on its own is not something Gniza takes out of a DirectAdmin backup yet."
-}
+// CopyNote tells the account holder where the rest is: that databases, users,
+// cron jobs, domains, DNS, FTP logins and certificates travel inside the
+// whole-account copy.
+func (r *Real) CopyNote() string { return "user.browse.copy_note_directadmin" }
 
 // DeliverToHome writes a copy of from into the account's home directory
 // as the account.

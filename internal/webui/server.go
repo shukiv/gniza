@@ -27,6 +27,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/shukiv/gniza/internal/node"
@@ -56,6 +57,10 @@ type Server struct {
 	// templates holds one set per page. Every page defines "content", so
 	// parsing them into a single set would leave only the last one.
 	templates map[string]*template.Template
+	// spoken is each page's set in each language asked for so far, copied
+	// from templates on first use (pageIn).
+	spokenMu sync.Mutex
+	spoken   map[string]*template.Template
 	// csrfToken is minted once per process and embedded in every mutating
 	// form. There are no sessions here — WHM has already authenticated the
 	// operator — but a token still stops another page in the browser

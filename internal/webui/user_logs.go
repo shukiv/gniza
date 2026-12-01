@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/shukiv/gniza/internal/i18n"
 	"github.com/shukiv/gniza/internal/job"
 	"github.com/shukiv/gniza/internal/nodestore"
 )
@@ -26,23 +27,27 @@ type userBackupRow struct {
 	Whole bool
 }
 
-// Outcome is the run in the words its owner needs, and no others.
-func (r userBackupRow) Outcome() string {
+// Outcome is the run in the words its owner needs, and no others, in
+// English; the page says OutcomeKey's words in the account's language.
+func (r userBackupRow) Outcome() string { return i18n.T(i18n.Default, r.OutcomeKey()) }
+
+// OutcomeKey is the key to Outcome's words.
+func (r userBackupRow) OutcomeKey() string {
 	switch {
 	case r.Status == job.StatusFailed:
-		return "Not backed up"
+		return "user.logs.outcome.failed"
 	case r.Status == job.StatusRunning || r.Status == job.StatusPending:
-		return "Running"
+		return "user.logs.outcome.running"
 	case len(r.Missing) > 0:
-		return "Backed up, without everything"
+		return "user.logs.outcome.incomplete"
 	case r.Status == job.StatusPartialSuccess:
 		// The account was stored; one of the places it goes would not
 		// take it. That is the host's to fix, and it is not a hole in
 		// what was stored -- saying "without everything" beside an empty
 		// list of missing things is one row contradicting itself.
-		return "Backed up to some destinations"
+		return "user.logs.outcome.some_destinations"
 	default:
-		return "Backed up"
+		return "user.logs.outcome.done"
 	}
 }
 
@@ -149,7 +154,7 @@ func (s *Server) handleUserLogs(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		view.Restores = append(view.Restores, restoreRow{
-			Restore:     accountSafeRestore(restore),
+			Restore:     accountSafeRestore(view.Lang, restore),
 			Collectable: s.collectable(restore),
 		})
 	}

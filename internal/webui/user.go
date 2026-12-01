@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/shukiv/gniza/internal/granular"
+	"github.com/shukiv/gniza/internal/i18n"
 	"github.com/shukiv/gniza/internal/inventory"
 	"github.com/shukiv/gniza/internal/nodestore"
 	"github.com/shukiv/gniza/internal/protocol"
@@ -213,25 +214,22 @@ func (s *Server) userPage(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		account := accountOf(r)
 		if account == "" {
-			http.Error(w, "Gniza could not tell which account this is. "+
-				"Open it from inside your control panel.", http.StatusForbidden)
+			http.Error(w, i18n.T(i18n.Default, "user.refused.no_account"), http.StatusForbidden)
 			return
 		}
 		if !s.userBusy.enter(account) {
-			http.Error(w, "Gniza is already working on a request for this account. "+
-				"Wait for it to finish.", http.StatusTooManyRequests)
+			http.Error(w, i18n.T(s.languageFor(r), "user.refused.busy"), http.StatusTooManyRequests)
 			return
 		}
 		defer s.userBusy.leave(account)
 		allowed, err := s.userFeatures.allowed(r.Context(), account)
 		if err != nil {
 			s.log.Error("account feature check failed", "account", account, "error", err)
-			http.Error(w, "Gniza could not verify that this feature is enabled. "+
-				"Ask your host.", http.StatusServiceUnavailable)
+			http.Error(w, i18n.T(s.languageFor(r), "user.refused.unverified"), http.StatusServiceUnavailable)
 			return
 		}
 		if !allowed {
-			http.Error(w, "Gniza is not enabled for this account.", http.StatusForbidden)
+			http.Error(w, i18n.T(s.languageFor(r), "user.refused.disabled"), http.StatusForbidden)
 			return
 		}
 		next(w, r)
@@ -291,7 +289,10 @@ type userView struct {
 	// the live account. Where it cannot, the page offers copies only.
 	PutsBack bool
 	// Panel names the control panel, for the copy that has to.
-	Panel    string
+	Panel string
+	// Lang is the language the account reads its panel in, which the
+	// page speaks too (languageFor).
+	Lang     string
 	Restores []restoreRow
 	// Backups is this account's own backup history, on the logs page.
 	Backups []userBackupRow
@@ -335,10 +336,7 @@ func (v userView) BasketCount() int { return v.Basket.Count() }
 
 // BasketLabel is the button that starts the whole basket.
 func (v userView) BasketLabel() string {
-	if count := v.Basket.Count(); count != 1 {
-		return fmt.Sprintf("Restore these %d items", count)
-	}
-	return "Restore this item"
+	return i18n.T(v.Lang, "user.browse.restore_basket", "count", v.Basket.Count())
 }
 
 // BasketCanApply reports whether everything in the basket can go back into
@@ -374,16 +372,17 @@ const userKindAccount granular.Kind = "account"
 // KindTitle names account recovery choices in customer-facing language.
 func (v userView) KindTitle(k granular.Kind) string {
 	switch k {
-	case userKindAccount:
-		return "Full account"
-	case granular.KindFiles:
-		return "Home directory"
-	case granular.KindMailbox:
-		return "Email accounts"
-	case granular.KindDatabase:
-		return "Databases"
-	case granular.KindDBUsers:
-		return "Database users"
+	case userKindAccount, granular.KindFiles, granular.KindMailbox, granular.KindDatabase, granular.KindDBUsers:
+		return i18n.T(v.Lang, "user.kind."+string(k))
+	}
+	return kindTitle(v.Lang, k)
+}
+
+// kindTitle is a kind's name in lang, or its English name where the words
+// have no key for it.
+func kindTitle(lang string, k granular.Kind) string {
+	if key := "common.kind." + string(k); i18n.Has(key) {
+		return i18n.T(lang, key)
 	}
 	return k.Title()
 }
@@ -392,28 +391,12 @@ func (v userView) KindTitle(k granular.Kind) string {
 // without opening it first.
 func (v userView) KindDescription(k granular.Kind) string {
 	switch k {
-	case userKindAccount:
-		return "Everything in this backup as one " + v.Panel + " account archive."
-	case granular.KindFiles:
-		return "The whole home directory, or only selected files and folders."
-	case granular.KindCron:
-		return "The account's scheduled cron jobs."
-	case granular.KindDatabase:
-		return "Choose one or more MySQL or MariaDB databases."
-	case granular.KindDBUsers:
-		return "Database users, authentication data, and grants."
-	case granular.KindDomains:
-		return "Domains, DNS zones, and their web-server configuration."
-	case granular.KindDNS:
-		return "DNS zone records for the account's domains."
-	case granular.KindSSL:
-		return "Certificates, private keys, and AutoSSL metadata."
-	case granular.KindMailbox:
-		return "Choose a mailbox or all mail for a domain."
-	case granular.KindFTP:
-		return "The account's FTP users and access configuration."
+	case userKindAccount, granular.KindFiles, granular.KindCron, granular.KindDatabase,
+		granular.KindDBUsers, granular.KindDomains, granular.KindDNS, granular.KindSSL,
+		granular.KindMailbox, granular.KindFTP:
+		return i18n.T(v.Lang, "user.kind.about."+string(k), "panel", v.Panel)
 	}
-	return "Recover this part of the account."
+	return i18n.T(v.Lang, "user.kind.about.other")
 }
 
 func (v userView) Selected(k granular.Kind) bool { return v.Kind == k }
@@ -446,14 +429,14 @@ func (v userView) HomeFolderURL(row restoreRow) string {
 // took it, or a staging directory belonging to root -- and neither is a
 // place the customer has ever seen or can do anything with.
 func (v userView) Here() string {
-	label := "This backup"
+	label := i18n.T(v.Lang, "user.browse.here.backup")
 	switch v.Kind {
 	case granular.KindFiles:
-		label = "Home directory"
+		label = i18n.T(v.Lang, "user.browse.here.files")
 	case granular.KindMailbox:
-		label = "Mail"
+		label = i18n.T(v.Lang, "user.browse.here.mail")
 	case granular.KindDatabase:
-		label = "Databases"
+		label = i18n.T(v.Lang, "user.browse.here.databases")
 	}
 	if v.Root == "" || v.Path == "" {
 		return label
@@ -469,16 +452,10 @@ func (v userView) Here() string {
 // in the words of the thing being restored.
 func (v userView) PutBackLabel() string {
 	switch v.Kind {
-	case granular.KindDatabase:
-		return "Restore these databases"
-	case granular.KindMailbox:
-		return "Restore this mail"
-	case granular.KindFiles:
-		return "Restore these files"
-	case granular.KindDBUsers:
-		return "Restore these database users"
+	case granular.KindDatabase, granular.KindMailbox, granular.KindFiles, granular.KindDBUsers:
+		return i18n.T(v.Lang, "user.browse.put_back."+string(v.Kind))
 	}
-	return "Restore into my account"
+	return i18n.T(v.Lang, "user.browse.put_back.other")
 }
 
 // PutBackNote says what asking for this restore will do, for the kinds
@@ -486,16 +463,13 @@ func (v userView) PutBackLabel() string {
 func (v userView) PutBackNote() string {
 	switch {
 	case v.Kind == granular.KindDBUsers && v.PutsBack:
-		return "The users come back with the passwords they had and the access they had " +
-			"to this account's databases: a user that still exists is set back to the " +
-			"password in the backup. Your own " + v.Panel + " login keeps its current password."
+		return i18n.T(v.Lang, "user.browse.note.dbusers", "panel", v.Panel)
 	case v.CanApply():
-		return "This can go straight back into the account, or be downloaded as a copy."
+		return i18n.T(v.Lang, "user.browse.note.either")
 	case v.DeliversToHome:
-		return "A copy is saved in your home directory, where you can download it; send it to " +
-			"your host, who can put it back."
+		return i18n.T(v.Lang, "user.browse.note.home")
 	}
-	return "Download it here and send it to your host, who can put it back."
+	return i18n.T(v.Lang, "user.browse.note.download")
 }
 
 func (v userView) NeedsNames() bool { return v.Kind.NeedsNames() }
@@ -508,37 +482,23 @@ func (v userView) PicksItems() bool { return v.Kind.PicksItems() }
 // whether the choice narrows the restore or only shows what is in it.
 func (v userView) ItemsNote() string {
 	if v.Kind.PicksItems() {
-		return "Tick the ones you want. Leave every box empty to recover all of them."
+		return i18n.T(v.Lang, "user.browse.items_note.pick")
 	}
 	if v.Kind == granular.KindCron {
-		return "This is what the backup holds. Putting them back replaces your " +
-			"scheduled jobs with these: they are lines in a single file, so a job " +
-			"you added since this backup was taken would go. A copy of the jobs " +
-			"being replaced is kept on the server, so your host can put one back."
+		return i18n.T(v.Lang, "user.browse.items_note.cron")
 	}
-	return "This is what the backup holds. They come back together: a crontab and " +
-		"the FTP logins are each one file, and handing back part of one would hand " +
-		"back a file that is not the one in the backup."
+	return i18n.T(v.Lang, "user.browse.items_note.together")
 }
 
 // ItemsEmpty is what to say when a category holds nothing in this restore
 // point, in the words of that category.
 func (v userView) ItemsEmpty() string {
 	switch v.Kind {
-	case granular.KindDNS:
-		return "This restore point holds no DNS zones for your account."
-	case granular.KindSSL:
-		return "This restore point holds no certificates for your account."
-	case granular.KindDomains:
-		return "This restore point holds no domains for your account."
-	case granular.KindCron:
-		return "There were no cron jobs on the account when this backup was taken."
-	case granular.KindFTP:
-		return "There were no FTP logins on the account when this backup was taken."
-	case granular.KindDBUsers:
-		return "This restore point holds no database users for your account."
+	case granular.KindDNS, granular.KindSSL, granular.KindDomains, granular.KindCron,
+		granular.KindFTP, granular.KindDBUsers:
+		return i18n.T(v.Lang, "user.browse.empty."+string(v.Kind))
 	}
-	return "This restore point holds nothing here."
+	return i18n.T(v.Lang, "user.browse.empty.other")
 }
 func (v userView) RestoreTitle(row restoreRow) string {
 	if selections := row.Selections(); len(selections) > 0 {
@@ -546,27 +506,76 @@ func (v userView) RestoreTitle(row restoreRow) string {
 		for _, selection := range selections {
 			titles = append(titles, v.KindTitle(granular.Kind(selection.Kind)))
 		}
-		return granular.JoinAnd(titles)
+		return joinAnd(v.Lang, titles)
 	}
 	if row.Kind == protocol.RestoreAccount {
 		return v.KindTitle(userKindAccount)
 	}
-	return "Recovery package"
+	return i18n.T(v.Lang, "user.kind.package")
+}
+
+// joinAnd lists values the way lang does: "a, b and c" in English.
+func joinAnd(lang string, values []string) string {
+	switch len(values) {
+	case 0:
+		return ""
+	case 1:
+		return values[0]
+	case 2:
+		return i18n.T(lang, "common.list.two", "first", values[0], "second", values[1])
+	}
+	joined := values[0]
+	for _, value := range values[1 : len(values)-1] {
+		joined = i18n.T(lang, "common.list.comma", "first", joined, "second", value)
+	}
+	return i18n.T(lang, "common.list.last", "first", joined, "last", values[len(values)-1])
 }
 
 // userViewFor starts a page for the account behind a request, with what
 // every account page needs to know about the panel it is served on.
 func (s *Server) userViewFor(r *http.Request) userView {
-	return userView{
+	lang := s.languageFor(r)
+	view := userView{
 		Account:        accountOf(r),
+		Lang:           lang,
 		Kinds:          s.offeredUserKinds(),
-		CopyNote:       s.copyNote(),
 		Links:          s.userLinks(),
 		Downloads:      s.accountCopies(),
 		DeliversToHome: s.deliversToHome(),
 		PutsBack:       s.putsBack(),
 		Panel:          s.panelName(),
 	}
+	if note := s.copyNote(); note != "" {
+		view.CopyNote = i18n.T(lang, note)
+	}
+	return view
+}
+
+// languageFor is the language a request's page speaks. An account holder
+// reads it in the language their panel is set to: none of the panels'
+// plugins pass the browser's own preference on, and a page inside the
+// panel should speak the panel's language in any case.
+//
+// shortcut: an operator reads English, because the operator's pages have
+// no words in the catalog yet; cprest-dcs.3 moves them there and adds a
+// choice in Settings.
+func (s *Server) languageFor(r *http.Request) string {
+	if account := accountOf(r); account != "" {
+		return i18n.Match(s.accountLanguage(account))
+	}
+	return i18n.Default
+}
+
+// accountLanguage is the language the panel records for an account, in
+// the panel's own code.
+func (s *Server) accountLanguage(account string) string {
+	if s.facts != nil {
+		return s.facts.language
+	}
+	if s.engine == nil {
+		return ""
+	}
+	return s.engine.AccountLanguage(account)
 }
 
 func (s *Server) handleUserHome(w http.ResponseWriter, r *http.Request) {
@@ -585,7 +594,7 @@ func (s *Server) handleUserHome(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			s.log.Error("list account snapshots", "account", view.Account,
 				"repository", dest.Repository.ID, "error", err)
-			view.Err = "One of your backup destinations could not be read. Ask your host to check it."
+			view.Err = i18n.T(view.Lang, "user.home.unreadable")
 		}
 		row.Snapshots = len(snapshots)
 		view.TotalPoints += len(snapshots)
@@ -619,7 +628,7 @@ func (s *Server) handleUserHome(w http.ResponseWriter, r *http.Request) {
 		}
 		collectable := s.collectable(restore)
 		view.Restores = append(view.Restores, restoreRow{
-			Restore:     accountSafeRestore(restore),
+			Restore:     accountSafeRestore(view.Lang, restore),
 			Collectable: collectable,
 		})
 		if collectable {
@@ -704,7 +713,7 @@ func (s *Server) handleUserBrowse(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if view.Repository == "" {
-		view.Err = "No backup destination is ready for your account yet."
+		view.Err = i18n.T(view.Lang, "user.browse.error.no_destination")
 		s.renderUser(w, r, "user_browse.html", view)
 		return
 	}
@@ -713,14 +722,14 @@ func (s *Server) handleUserBrowse(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.log.Error("browse account snapshots", "account", view.Account,
 			"repository", view.Repository, "error", err)
-		view.Err = browseErrorMessage(err)
+		view.Err = browseErrorMessage(view.Lang, err)
 		s.renderUser(w, r, "user_browse.html", view)
 		return
 	}
 	sort.Slice(snapshots, func(i, j int) bool { return snapshots[i].Time.After(snapshots[j].Time) })
 	view.Snapshots = snapshots
 	if len(snapshots) == 0 {
-		view.Err = "No restore points are available for your account in this destination yet."
+		view.Err = i18n.T(view.Lang, "user.browse.error.no_points")
 		s.renderUser(w, r, "user_browse.html", view)
 		return
 	}
@@ -730,7 +739,7 @@ func (s *Server) handleUserBrowse(w http.ResponseWriter, r *http.Request) {
 
 	snapshot, found := findSnapshot(snapshots, view.Snapshot)
 	if !found {
-		view.Err = "That backup is not in this destination."
+		view.Err = i18n.T(view.Lang, "user.browse.error.not_here")
 		s.renderUser(w, r, "user_browse.html", view)
 		return
 	}
@@ -747,7 +756,7 @@ func (s *Server) handleUserBrowse(w http.ResponseWriter, r *http.Request) {
 	if !s.offersUserKind(view.Kind) {
 		// Nothing of it is drawn: a form for a kind the page does not
 		// offer would carry buttons that lead nowhere.
-		view.Err = "That recovery option is not available for your account."
+		view.Err = i18n.T(view.Lang, "user.browse.error.not_offered")
 		view.Kind = ""
 		s.renderUser(w, r, "user_browse.html", view)
 		return
@@ -762,7 +771,7 @@ func (s *Server) handleUserBrowse(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.log.Error("classify account snapshot", "account", view.Account,
 			"repository", view.Repository, "snapshot", snapshot.ID, "error", err)
-		view.Err = "This backup has an unexpected layout. Ask your host to check it."
+		view.Err = i18n.T(view.Lang, "user.browse.error.layout")
 		s.renderUser(w, r, "user_browse.html", view)
 		return
 	}
@@ -780,8 +789,7 @@ func (s *Server) handleUserBrowse(w http.ResponseWriter, r *http.Request) {
 				s.log.Error("list what a backup holds", "account", view.Account,
 					"repository", view.Repository, "snapshot", snapshot.ID,
 					"kind", view.Kind, "error", err)
-				view.ItemsErr = "What this restore point holds here could not be read. " +
-					"You can still recover this part of your account, or ask your host to check the backup."
+				view.ItemsErr = i18n.T(view.Lang, "user.browse.error.items")
 			}
 			view.Items = items
 		}
@@ -790,7 +798,7 @@ func (s *Server) handleUserBrowse(w http.ResponseWriter, r *http.Request) {
 	}
 	root := userPickerRoot(view.Kind, parts)
 	if root == "" {
-		view.Err = "This backup does not contain that part of your account."
+		view.Err = i18n.T(view.Lang, "user.browse.error.missing")
 		s.renderUser(w, r, "user_browse.html", view)
 		return
 	}
@@ -807,13 +815,13 @@ func (s *Server) handleUserBrowse(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.log.Error("browse account backup", "account", view.Account,
 			"repository", view.Repository, "snapshot", snapshot.ID, "error", err)
-		view.Err = "That part of the backup could not be read. Ask your host to check it."
+		view.Err = i18n.T(view.Lang, "user.browse.error.unreadable")
 		s.renderUser(w, r, "user_browse.html", view)
 		return
 	}
 	if view.Kind == granular.KindMailbox && view.Path == root {
 		view.Entries = append(view.Entries, browseEntry{
-			Name: "The account mailbox and all addresses",
+			Name: i18n.T(view.Lang, "user.browse.all_mail"),
 			Path: root, Item: ".",
 		})
 	}
@@ -885,8 +893,7 @@ func (s *Server) handleUserRestore(w http.ResponseWriter, r *http.Request) {
 	// here as well means a request that reached this handler another way
 	// cannot replace an account's data without one.
 	if apply && r.PostFormValue("confirm") == "" {
-		redirectUser(w, s.userLinks(), "/", "error",
-			"Tick the box to confirm before restoring into your account.")
+		redirectUser(w, s.userLinks(), "/", "error", i18n.T(s.languageFor(r), "user.restore.confirm_first"))
 		return
 	}
 	// Where no copy can be had, a copy is a file nobody can collect; and
@@ -894,14 +901,12 @@ func (s *Server) handleUserRestore(w http.ResponseWriter, r *http.Request) {
 	// a refusal. The page offers no such button either way; a request
 	// that asks anyway is told the same thing.
 	if !apply && !s.accountCopies() {
-		redirectUser(w, s.userLinks(), "/", "error",
-			"Downloads are not available here. Tick the box to put it back into your account instead.")
+		redirectUser(w, s.userLinks(), "/", "error", i18n.T(s.languageFor(r), "user.restore.no_downloads"))
 		return
 	}
 	if apply && !s.putsBack() {
 		redirectUser(w, s.userLinks(), "/", "error",
-			"Putting a part of your account back is not available on "+s.panelName()+
-				" yet. Leave the box unticked to save a copy instead.")
+			i18n.T(s.languageFor(r), "user.restore.no_put_back", "panel", s.panelName()))
 		return
 	}
 	var (
@@ -925,10 +930,10 @@ func (s *Server) handleUserRestore(w http.ResponseWriter, r *http.Request) {
 			back := "/browse?repository=" + url.QueryEscape(r.PostFormValue("repository")) +
 				"&snapshot=" + url.QueryEscape(r.PostFormValue("snapshot")) +
 				"&item=" + url.QueryEscape(string(asked))
-			redirectUser(w, s.userLinks(), back, "error", "Choose at least one item to recover.")
+			redirectUser(w, s.userLinks(), back, "error", i18n.T(s.languageFor(r), "user.restore.choose_item"))
 			return
 		}
-		redirectUser(w, s.userLinks(), "/", "error", "That is not something you can restore here.")
+		redirectUser(w, s.userLinks(), "/", "error", i18n.T(s.languageFor(r), "user.restore.not_restorable"))
 		return
 	}
 
@@ -938,7 +943,7 @@ func (s *Server) handleUserRestore(w http.ResponseWriter, r *http.Request) {
 	// no protection at all.
 	if err := s.engine.OwnsSnapshot(r.Context(), restore.RepositoryID, account,
 		restore.SnapshotID); err != nil {
-		redirectUser(w, s.userLinks(), "/", "error", "That backup is not one of yours.")
+		redirectUser(w, s.userLinks(), "/", "error", i18n.T(s.languageFor(r), "user.restore.not_yours"))
 		return
 	}
 	// A copy on a panel that cannot hand one to the browser goes into
@@ -946,9 +951,9 @@ func (s *Server) handleUserRestore(w http.ResponseWriter, r *http.Request) {
 	restore.DeliverToHome = !restore.Apply && s.deliversToHome()
 	if _, err := s.engine.QueueRestore(restore); err != nil {
 		s.log.Error("queue account restore", "account", account, "error", err)
-		message := "The restore could not be started. Ask your host to check it."
+		message := i18n.T(s.languageFor(r), "user.restore.not_started")
 		if strings.Contains(err.Error(), "already has work in flight") {
-			message = "A backup or restore is already running for your account. Wait for it to finish."
+			message = i18n.T(s.languageFor(r), "user.restore.in_flight")
 		}
 		redirectUser(w, s.userLinks(), "/", "error", message)
 		return
@@ -961,20 +966,14 @@ func (s *Server) handleUserRestore(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if restore.Apply {
-		redirectUser(w, s.userLinks(), "/", "ok",
-			"Started. When it finishes, this part of your account will be back as it "+
-				"was in that backup.")
+		redirectUser(w, s.userLinks(), "/", "ok", i18n.T(s.languageFor(r), "user.restore.started_apply"))
 		return
 	}
 	if restore.DeliverToHome {
-		redirectUser(w, s.userLinks(), "/", "ok",
-			"Started. When it finishes, the copy will be in your home directory under "+
-				"gniza-downloads, and listed below; nothing on your account is changed.")
+		redirectUser(w, s.userLinks(), "/", "ok", i18n.T(s.languageFor(r), "user.restore.started_home"))
 		return
 	}
-	redirectUser(w, s.userLinks(), "/", "ok",
-		"Started. What it recovers will appear below to download; nothing on your account "+
-			"is changed.")
+	redirectUser(w, s.userLinks(), "/", "ok", i18n.T(s.languageFor(r), "user.restore.started_download"))
 }
 
 // collectable says whether a finished copy is there for the account to
@@ -1110,6 +1109,8 @@ type panelFacts struct {
 	// copiesItem answers for one kind; nil copies every kind.
 	copiesItem func(kind string) bool
 	copyNote   string
+	// language is what the panel records for every account.
+	language string
 }
 
 // copiesItem says whether this panel's backups give up one kind alone as
@@ -1121,7 +1122,8 @@ func (s *Server) copiesItem(kind granular.Kind) bool {
 	return s.engine == nil || s.engine.CopiesItem(string(kind))
 }
 
-// copyNote is the panel's word on the kinds it does not copy.
+// copyNote is the panel's word on the kinds it does not copy, as a key to
+// its words (panel.ItemCopier).
 func (s *Server) copyNote() string {
 	if s.facts != nil {
 		return s.facts.copyNote
@@ -1160,12 +1162,11 @@ var errUserRestoreNeedsNames = errors.New("account recovery needs at least one i
 // points cannot be listed. A repository that is locked is being checked
 // or pruned, which takes minutes and is nothing a host has to look at;
 // anything else is.
-func browseErrorMessage(err error) string {
+func browseErrorMessage(lang string, err error) string {
 	if errors.Is(err, resticrun.ErrLocked) {
-		return "Your backups are being checked right now, and the restore points cannot be " +
-			"listed until that finishes. Try again in a few minutes."
+		return i18n.T(lang, "user.browse.error.locked")
 	}
-	return "This backup destination could not be read. Ask your host to check it."
+	return i18n.T(lang, "user.browse.error.destination")
 }
 
 // userRestoreRequest converts the account page's narrow vocabulary into an
@@ -1225,7 +1226,7 @@ func userRestoreRequest(account, repository, snapshot string, asked granular.Kin
 // is rendered to a customer. WHM retains the original record and the logs
 // retain its error; repository addresses and staging paths do not belong in
 // an account-facing page.
-func accountSafeRestore(restore nodestore.Restore) nodestore.Restore {
+func accountSafeRestore(lang string, restore nodestore.Restore) nodestore.Restore {
 	restore.ArchivePath = ""
 	restore.RestoredTo = ""
 	if restore.Error == "" {
@@ -1234,7 +1235,7 @@ func accountSafeRestore(restore nodestore.Restore) nodestore.Restore {
 	// Hint is the one thing written for the customer, and it is kept: when
 	// there is something they can do about the failure, telling them to ask
 	// their host instead is the wrong answer.
-	restore.Error = "The restore failed. Ask your host to check the backup service."
+	restore.Error = i18n.T(lang, "user.restore.failed")
 	if restore.Hint != "" {
 		restore.Error = restore.Hint
 	}
@@ -1298,10 +1299,10 @@ func (s *Server) changeUserBasket(w http.ResponseWriter, r *http.Request,
 	if action == "empty" {
 		if err := s.engine.Store().EmptyBasket(nodestore.BasketOfAccount, account, repository, snapshot); err != nil {
 			s.log.Error("empty the recovery basket", "account", account, "error", err)
-			redirectUser(w, s.userLinks(), back, "error", "That could not be changed. Try again.")
+			redirectUser(w, s.userLinks(), back, "error", i18n.T(s.languageFor(r), "user.basket.not_changed"))
 			return
 		}
-		redirectUser(w, s.userLinks(), back, "ok", "Your recovery basket is empty again.")
+		redirectUser(w, s.userLinks(), back, "ok", i18n.T(s.languageFor(r), "user.basket.emptied"))
 		return
 	}
 
@@ -1311,17 +1312,17 @@ func (s *Server) changeUserBasket(w http.ResponseWriter, r *http.Request,
 		// panel does not offer is not one to collect either: on
 		// DirectAdmin it would make the basket a download, which there
 		// is no way to hand over.
-		redirectUser(w, s.userLinks(), back, "error", "That is not something you can add to the basket.")
+		redirectUser(w, s.userLinks(), back, "error", i18n.T(s.languageFor(r), "user.basket.not_addable"))
 		return
 	}
 	if action == "remove" {
 		if _, err := s.engine.Store().TakeFromBasket(nodestore.BasketOfAccount, account, repository, snapshot,
 			string(asked)); err != nil {
 			s.log.Error("change the recovery basket", "account", account, "error", err)
-			redirectUser(w, s.userLinks(), back, "error", "That could not be changed. Try again.")
+			redirectUser(w, s.userLinks(), back, "error", i18n.T(s.languageFor(r), "user.basket.not_changed"))
 			return
 		}
-		redirectUser(w, s.userLinks(), back, "ok", "Taken out of your recovery basket.")
+		redirectUser(w, s.userLinks(), back, "ok", i18n.T(s.languageFor(r), "user.basket.taken_out"))
 		return
 	}
 
@@ -1338,11 +1339,11 @@ func (s *Server) changeUserBasket(w http.ResponseWriter, r *http.Request,
 		names = nil
 	}
 	if asked.NeedsNames() && len(names) == 0 {
-		redirectUser(w, s.userLinks(), back, "error", "Choose at least one item first.")
+		redirectUser(w, s.userLinks(), back, "error", i18n.T(s.languageFor(r), "user.basket.choose_first"))
 		return
 	}
 	if err := usableItemNames(asked, names); err != nil {
-		redirectUser(w, s.userLinks(), back, "error", "That is not something you can restore here.")
+		redirectUser(w, s.userLinks(), back, "error", i18n.T(s.languageFor(r), "user.restore.not_restorable"))
 		return
 	}
 
@@ -1350,11 +1351,11 @@ func (s *Server) changeUserBasket(w http.ResponseWriter, r *http.Request,
 		nodestore.RestoreSelection{Kind: string(asked), Names: names})
 	if err != nil {
 		s.log.Error("change the recovery basket", "account", account, "error", err)
-		redirectUser(w, s.userLinks(), back, "error", "That could not be added. Try again.")
+		redirectUser(w, s.userLinks(), back, "error", i18n.T(s.languageFor(r), "user.basket.not_added"))
 		return
 	}
-	redirectUser(w, s.userLinks(), back, "ok", fmt.Sprintf(
-		"Added. Your recovery basket now holds %d.", basket.Count()))
+	redirectUser(w, s.userLinks(), back, "ok",
+		i18n.T(s.languageFor(r), "user.basket.added", "count", basket.Count()))
 }
 
 // userBasketRestore turns a basket into the one restore that empties it.

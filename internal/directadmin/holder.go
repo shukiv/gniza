@@ -15,7 +15,10 @@ import (
 // Feature Manager on DirectAdmin, so whether the pages are turned on for
 // an account is Gniza's own setting, which asks for the package.
 
-var _ panel.AccountHolder = (*Real)(nil)
+var (
+	_ panel.AccountHolder    = (*Real)(nil)
+	_ panel.AccountLanguages = (*Real)(nil)
+)
 
 // HoldsAccount reports whether DirectAdmin has a user.conf for the name.
 func (r *Real) HoldsAccount(name string) bool {
@@ -44,4 +47,14 @@ func (r *Real) Package(name string) string {
 		return ""
 	}
 	return conf["package"]
+}
+
+// AccountLanguage is the language= line of user.conf -- the language the
+// account reads DirectAdmin in -- or "".
+func (r *Real) AccountLanguage(name string) string {
+	conf, err := r.userConf(name)
+	if err != nil {
+		return ""
+	}
+	return conf["language"]
 }

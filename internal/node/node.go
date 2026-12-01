@@ -472,6 +472,15 @@ func (e *Engine) CopiesItem(kind string) bool {
 	return true
 }
 
+// AccountLanguage is the language the panel records for an account, in the
+// panel's own code, or "" when it records none.
+func (e *Engine) AccountLanguage(name string) string {
+	if speaks, ok := e.provider.(panel.AccountLanguages); ok {
+		return speaks.AccountLanguage(name)
+	}
+	return ""
+}
+
 // CopyNote is the provider's word on the kinds it does not copy.
 func (e *Engine) CopyNote() string {
 	if e.provider == nil {

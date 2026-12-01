@@ -135,8 +135,18 @@ type ItemCopier interface {
 	// other granular kinds, or "account" for the whole.
 	CopiesItem(kind string) bool
 	// CopyNote is what the account page tells the holder about the kinds
-	// it does not offer, in a sentence or two. Empty says nothing.
+	// it does not offer, in a sentence or two, as the key to its words in
+	// internal/i18n. Empty says nothing.
 	CopyNote() string
+}
+
+// AccountLanguages is implemented by a panel that records the language an
+// account holder reads it in -- DirectAdmin's user.conf, cPanel's account
+// file -- so that Gniza's page inside it can speak the same one.
+type AccountLanguages interface {
+	// AccountLanguage is the panel's own code for it ("en", "pt_br"), or
+	// "" when the panel holds none for the name.
+	AccountLanguage(name string) string
 }
 
 // SelfServiceGate is implemented by a panel that keeps its own switch for

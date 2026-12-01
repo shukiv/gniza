@@ -15,27 +15,27 @@
 <style>{{.Fonts}}
 {{.Assets.CSS}}</style>
 
-<div class="gniza cpr:text-base-content cpr:max-w-[1320px] cpr:mx-auto cpr:px-4 cpr:pb-16 cpr:max-md:px-3" dir="ltr" data-user>
-  <a class="cpr:skip" href="#gniza-user-main">Skip to content</a>
+<div class="gniza cpr:text-base-content cpr:max-w-[1320px] cpr:mx-auto cpr:px-4 cpr:pb-16 cpr:max-md:px-3" lang="{{.Lang}}" dir="{{.Dir}}" data-user>
+  <a class="cpr:skip" href="#gniza-user-main">{{t "user.layout.skip"}}</a>
   <header class="cpr:navbar cpr:min-h-0 cpr:gap-4 cpr:mb-4 cpr:px-4 cpr:py-2.5 cpr:bg-base-100 cpr:border cpr:border-base-300 cpr:rounded-box cpr:max-md:flex-wrap cpr:max-md:gap-x-3 cpr:max-md:gap-y-2 cpr:max-md:px-3 cpr:max-md:py-2" data-userbar>
-    <a class="cpr:flex cpr:items-center cpr:gap-2.5 cpr:shrink-0 cpr:min-h-8 cpr:text-[15px] cpr:font-semibold" href="{{.Data.Links.URL "index"}}" aria-label="Gniza overview" data-brand>
+    <a class="cpr:flex cpr:items-center cpr:gap-2.5 cpr:shrink-0 cpr:min-h-8 cpr:text-[15px] cpr:font-semibold" href="{{.Data.Links.URL "index"}}" aria-label="{{t "user.layout.brand_label"}}" data-brand>
       <span class="cpr:grid cpr:size-7 cpr:shrink-0 cpr:place-items-center cpr:text-primary" aria-hidden="true" data-brand-mark><svg class="cpr:h-6 cpr:w-auto cpr:fill-current cpr:[fill-rule:evenodd]" viewBox="1.25 0.14 10.22 12.48" focusable="false"><g transform="translate(-97.367 -139.17)"><path transform="matrix(.23378 0 0 -.23378 50.654 216.38)" d="m219.89 325.53h14.261v2.3h-14.261zm0-16.189h14.261v2.3h-14.261zm-14.721 4.14h43.703v-12.881h-43.703zm14.721-18.029h14.261v-2.3h-14.261zm7.13-19.157 2.663 4.609 2.024 3.507h17.165v12.881h-43.703v-12.881h17.166l2.023-3.507zm-21.851 53.375h43.703v-12.881h-43.703z"/></g></svg></span>
-      <span>Gniza backups</span>
+      <span>{{t "user.layout.brand"}}</span>
     </a>
-    <nav class="cpr:tabs cpr:tabs-border cpr:tabs-sm cpr:self-stretch cpr:flex-nowrap cpr:overflow-x-auto cpr:ml-2 cpr:max-md:order-3 cpr:max-md:w-full cpr:max-md:ml-0" aria-label="Backup pages" data-usernav>
-      <a class="cpr:tab cpr:whitespace-nowrap {{if eq .Nav "overview"}}cpr:tab-active{{end}}" href="{{.Data.Links.URL "index"}}" {{if eq .Nav "overview"}}aria-current="page"{{end}}>Overview</a>
-      <a class="cpr:tab cpr:whitespace-nowrap {{if eq .Nav "restore"}}cpr:tab-active{{end}}" href="{{.Data.Links.URL "browse"}}" {{if eq .Nav "restore"}}aria-current="page"{{end}}>{{if .Data.Downloads}}Restore &amp; download{{else}}Restore{{end}}</a>
-      <a class="cpr:tab cpr:whitespace-nowrap {{if eq .Nav "logs"}}cpr:tab-active{{end}}" href="{{.Data.Links.URL "logs"}}" {{if eq .Nav "logs"}}aria-current="page"{{end}}>Logs</a>
+    <nav class="cpr:tabs cpr:tabs-border cpr:tabs-sm cpr:self-stretch cpr:flex-nowrap cpr:overflow-x-auto cpr:ml-2 cpr:max-md:order-3 cpr:max-md:w-full cpr:max-md:ml-0" aria-label="{{t "user.layout.pages_label"}}" data-usernav>
+      <a class="cpr:tab cpr:whitespace-nowrap {{if eq .Nav "overview"}}cpr:tab-active{{end}}" href="{{.Data.Links.URL "index"}}" {{if eq .Nav "overview"}}aria-current="page"{{end}}>{{t "user.layout.overview"}}</a>
+      <a class="cpr:tab cpr:whitespace-nowrap {{if eq .Nav "restore"}}cpr:tab-active{{end}}" href="{{.Data.Links.URL "browse"}}" {{if eq .Nav "restore"}}aria-current="page"{{end}}>{{if .Data.Downloads}}{{t "user.layout.restore_download"}}{{else}}{{t "user.layout.restore"}}{{end}}</a>
+      <a class="cpr:tab cpr:whitespace-nowrap {{if eq .Nav "logs"}}cpr:tab-active{{end}}" href="{{.Data.Links.URL "logs"}}" {{if eq .Nav "logs"}}aria-current="page"{{end}}>{{t "user.layout.logs"}}</a>
     </nav>
-    <span class="cpr:badge cpr:badge-ghost cpr:badge-sm cpr:mono cpr:max-w-44 cpr:ml-auto cpr:overflow-hidden cpr:text-ellipsis cpr:whitespace-nowrap cpr:block" title="Signed-in {{$.Panel}} account" data-user-account>{{.Data.Account}}</span>
-    <div class="cpr:join cpr:max-md:hidden" id="theme" hidden aria-label="Colour theme">
-      <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost cpr:join-item cpr:aria-pressed:btn-active cpr:aria-pressed:btn-neutral" data-theme-choice="system" aria-pressed="false" aria-label="Use system theme" title="Match system">
+    <span class="cpr:badge cpr:badge-ghost cpr:badge-sm cpr:mono cpr:max-w-44 cpr:ml-auto cpr:overflow-hidden cpr:text-ellipsis cpr:whitespace-nowrap cpr:block" title="{{t "user.layout.account_title" "panel" $.Panel}}" data-user-account>{{.Data.Account}}</span>
+    <div class="cpr:join cpr:max-md:hidden" id="theme" hidden aria-label="{{t "common.theme.label"}}">
+      <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost cpr:join-item cpr:aria-pressed:btn-active cpr:aria-pressed:btn-neutral" data-theme-choice="system" aria-pressed="false" aria-label="{{t "common.theme.system_label"}}" title="{{t "common.theme.system_title"}}">
         <svg class="cpr:size-3.5 cpr:fill-none cpr:stroke-current cpr:stroke-2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
       </button>
-      <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost cpr:join-item cpr:aria-pressed:btn-active cpr:aria-pressed:btn-neutral" data-theme-choice="light" aria-pressed="true" aria-label="Use light theme" title="Light">
+      <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost cpr:join-item cpr:aria-pressed:btn-active cpr:aria-pressed:btn-neutral" data-theme-choice="light" aria-pressed="true" aria-label="{{t "common.theme.light_label"}}" title="{{t "common.theme.light_title"}}">
         <svg class="cpr:size-3.5 cpr:fill-none cpr:stroke-current cpr:stroke-2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
       </button>
-      <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost cpr:join-item cpr:aria-pressed:btn-active cpr:aria-pressed:btn-neutral" data-theme-choice="dark" aria-pressed="false" aria-label="Use dark theme" title="Dark">
+      <button type="button" class="cpr:btn cpr:btn-xs cpr:btn-square cpr:btn-ghost cpr:join-item cpr:aria-pressed:btn-active cpr:aria-pressed:btn-neutral" data-theme-choice="dark" aria-pressed="false" aria-label="{{t "common.theme.dark_label"}}" title="{{t "common.theme.dark_title"}}">
         <svg class="cpr:size-3.5 cpr:fill-none cpr:stroke-current cpr:stroke-2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
       </button>
     </div>
@@ -50,7 +50,7 @@
     <div class="cpr:alert cpr:alert-soft cpr:alert-info" role="status" data-running="1">
       <div class="cpr:min-w-0">
         {{template "runningnow" .Running}}
-        <span class="cpr:hint cpr:block cpr:mt-1">This page keeps itself up to date while it runs.</span>
+        <span class="cpr:hint cpr:block cpr:mt-1">{{t "user.layout.live"}}</span>
       </div>
     </div>
     {{end}}

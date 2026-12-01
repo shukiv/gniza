@@ -19,7 +19,7 @@ func TestDirectAdminSaysWhoItsAccountsAreAndWhoIsSuspended(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("active", "username=active\npackage=silver\nsuspended=no\n")
+	write("active", "username=active\npackage=silver\nsuspended=no\nlanguage=nl\n")
 	write("asleep", "username=asleep\npackage=silver\nsuspended=yes\n")
 	if err := os.MkdirAll(filepath.Join(data, "hollow"), 0o755); err != nil {
 		t.Fatal(err)
@@ -41,5 +41,12 @@ func TestDirectAdminSaysWhoItsAccountsAreAndWhoIsSuspended(t *testing.T) {
 	}
 	if got := r.Package("vanished"); got != "" {
 		t.Errorf("Package(vanished) = %q, want none", got)
+	}
+	// The language the account reads DirectAdmin in, for Gniza's page
+	// inside it.
+	for name, want := range map[string]string{"active": "nl", "asleep": "", "vanished": "", "../root": ""} {
+		if got := r.AccountLanguage(name); got != want {
+			t.Errorf("AccountLanguage(%q) = %q, want %q", name, got, want)
+		}
 	}
 }

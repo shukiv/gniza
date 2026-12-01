@@ -26,8 +26,9 @@ const (
 )
 
 var (
-	_ panel.AccountHolder   = (*Real)(nil)
-	_ panel.SelfServiceGate = (*Real)(nil)
+	_ panel.AccountHolder    = (*Real)(nil)
+	_ panel.AccountLanguages = (*Real)(nil)
+	_ panel.SelfServiceGate  = (*Real)(nil)
 )
 
 func (r *Real) whmapi() string {
@@ -67,7 +68,14 @@ func (r *Real) Suspended(name string) bool {
 }
 
 // Package is the PLAN line of the account file, or "".
-func (r *Real) Package(name string) string {
+func (r *Real) Package(name string) string { return r.accountValue(name, "PLAN") }
+
+// AccountLanguage is the LOCALE line of the account file -- the language
+// the account reads cPanel in -- or "".
+func (r *Real) AccountLanguage(name string) string { return r.accountValue(name, "LOCALE") }
+
+// accountValue is one KEY=value line of the account file, or "".
+func (r *Real) accountValue(name, key string) string {
 	if !plainName(name) {
 		return ""
 	}
@@ -76,7 +84,7 @@ func (r *Real) Package(name string) string {
 		return ""
 	}
 	for _, line := range strings.Split(string(raw), "\n") {
-		if value, found := strings.CutPrefix(strings.TrimSpace(line), "PLAN="); found {
+		if value, found := strings.CutPrefix(strings.TrimSpace(line), key+"="); found {
 			return strings.TrimSpace(value)
 		}
 	}

@@ -21,6 +21,7 @@ import (
 	"github.com/shukiv/gniza/internal/layout/cpmove"
 	"github.com/shukiv/gniza/internal/panel"
 	"github.com/shukiv/gniza/internal/pkgacct"
+	"github.com/shukiv/gniza/internal/sqldump"
 )
 
 // Real drives the cPanel tooling installed on the host.
@@ -786,6 +787,15 @@ func (r *Real) dumpDatabases(ctx context.Context, req panel.StageRequest, payloa
 			// thirty-one databases in one run.
 			if waitErr := r.waitForServer(ctx); waitErr == nil {
 				err = r.dumpOneDatabase(ctx, req, name, path)
+			}
+		} else if err != nil && sqldump.SaysTryAgain(err.Error()) {
+			// A table redefined under the dump -- a security plugin
+			// emptying its scan table, say -- or a deadlock: MySQL's own
+			// words say to try again, and the same dump straight after
+			// meets neither. Once: a second failure is the operator's.
+			first := err
+			if err = r.dumpOneDatabase(ctx, req, name, path); err != nil {
+				err = fmt.Errorf("failed twice: %w (and on retry: %v)", first, err)
 			}
 		}
 		if err == nil {

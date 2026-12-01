@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -126,10 +127,50 @@ func TestSettingsStoresOnlyALanguageWithWords(t *testing.T) {
 		t.Errorf("a language with no words replaced the choice with %q", got)
 	}
 
+	// Another form's save, without the field, keeps the choice.
+	post(t, client, "/settings/save", map[string][]string{"csrf": form["csrf"], "log_level": {"info"}})
+	if got := stored(); got != "nl" {
+		t.Errorf("a save without the field replaced the choice with %q", got)
+	}
+
 	form["language"] = []string{""}
 	post(t, client, "/settings/save", form)
 	if got := stored(); got != "" {
 		t.Errorf("following the browser stored %q", got)
+	}
+}
+
+// With the files Gniza ships, every page renders for a Dutch browser, and
+// Settings offers no language whose files are still empty.
+func TestTheShippedLanguagesOnTheOperatorsPages(t *testing.T) {
+	untranslated := regexp.MustCompile(`\b(admin|common)\.[a-z_]+\.[a-z_.]+`)
+	client, _, _ := newUI(t)
+	for _, path := range []string{"/", "/destinations", "/schedule", "/accounts",
+		"/restore", "/jobs", "/settings", "/logs"} {
+		request, err := http.NewRequest(http.MethodGet, "http://ui"+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.Header.Set("Accept-Language", "nl-NL,nl;q=0.9")
+		response, err := client.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(response.Body)
+		response.Body.Close()
+		if response.StatusCode != http.StatusOK {
+			t.Errorf("GET %s as a Dutch browser = %d", path, response.StatusCode)
+		}
+		if key := untranslated.FindString(string(body)); key != "" {
+			t.Errorf("GET %s as a Dutch browser shows the key %q", path, key)
+		}
+	}
+	_, page := get(t, client, "/settings")
+	if strings.Contains(page, `<option value="nl"`) {
+		t.Errorf("Settings offers Dutch before anybody has named it: %s", lineWith(page, `value="nl"`))
+	}
+	if !strings.Contains(page, `value="en" lang="en"`) {
+		t.Errorf("Settings does not offer English: %s", lineWith(page, `name="language"`))
 	}
 }
 

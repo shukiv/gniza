@@ -312,3 +312,62 @@ func failArchiveClose(t *testing.T) {
 	}
 	t.Cleanup(func() { closeArchive = real })
 }
+
+// Maildir keeps one message under two names, and pkgacct packs the second
+// as a hard link to the first. Skipping the link lost a name and said
+// nothing.
+func TestAHardLinkInTheArchiveIsMadeAgain(t *testing.T) {
+	dir := t.TempDir()
+	archive := filepath.Join(dir, "linked.tar")
+	writeRawTar(t, archive, []tar.Header{
+		{Name: "mail/cur/1.msg", Typeflag: tar.TypeReg, Mode: 0o600, Size: 5},
+		{Name: "mail/new/1.msg", Typeflag: tar.TypeLink, Linkname: "mail/cur/1.msg"},
+	}, []string{"hello", ""})
+
+	out := filepath.Join(dir, "out")
+	written, err := extractTarFiltered(archive, out, nil)
+	if err != nil {
+		t.Fatalf("extract: %v", err)
+	}
+	if written != 2 {
+		t.Errorf("wrote %d members, want both names", written)
+	}
+	first, err := os.Stat(filepath.Join(out, "mail/cur/1.msg"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := os.Stat(filepath.Join(out, "mail/new/1.msg"))
+	if err != nil {
+		t.Fatalf("the linked name was not made: %v", err)
+	}
+	if !os.SameFile(first, second) {
+		t.Error("the two names are separate files, not one file under two names")
+	}
+}
+
+func TestAHardLinkOutOfTheArchiveIsRefused(t *testing.T) {
+	dir := t.TempDir()
+	archive := filepath.Join(dir, "evil.tar")
+	writeRawTar(t, archive, []tar.Header{
+		{Name: "passwd", Typeflag: tar.TypeLink, Linkname: "../../../etc/passwd"},
+	}, []string{""})
+
+	if err := extractTar(archive, filepath.Join(dir, "out")); err == nil {
+		t.Error("a hard link to a file outside the tree was made")
+	}
+}
+
+// What a restore cannot make again stops it by name, instead of leaving a
+// member out without a word.
+func TestAMemberARestoreCannotMakeIsNamed(t *testing.T) {
+	dir := t.TempDir()
+	archive := filepath.Join(dir, "fifo.tar")
+	writeRawTar(t, archive, []tar.Header{
+		{Name: "metadata/pipe", Typeflag: tar.TypeFifo, Mode: 0o600},
+	}, []string{""})
+
+	err := extractTar(archive, filepath.Join(dir, "out"))
+	if err == nil || !strings.Contains(err.Error(), "metadata/pipe") {
+		t.Errorf("a fifo was skipped instead of named: %v", err)
+	}
+}

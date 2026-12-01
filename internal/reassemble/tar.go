@@ -122,7 +122,7 @@ func extractTarFiltered(archivePath, dir string, keep func(name string) bool) (i
 			if err := root.MkdirAll(name, entryMode(header, 0o700)); err != nil {
 				return written, fmt.Errorf("reassemble: create %s: %w", header.Name, err)
 			}
-		case tar.TypeReg:
+		case tar.TypeReg, tar.TypeGNUSparse: // the reader expands a sparse file's content
 			if header.Size > maxEntrySize {
 				return written, fmt.Errorf("reassemble: entry %s is %d bytes, refusing to extract",
 					header.Name, header.Size)
@@ -168,9 +168,33 @@ func extractTarFiltered(archivePath, dir string, keep func(name string) bool) (i
 			if err := root.Symlink(header.Linkname, name); err != nil && !os.IsExist(err) {
 				return written, fmt.Errorf("reassemble: symlink %s: %w", header.Name, err)
 			}
+		case tar.TypeLink:
+			// A hard link names another member of this archive -- Maildir
+			// keeps one message under two names -- and is made again as
+			// one, inside the tree like every other member. Skipping it
+			// lost the second name and said nothing.
+			target, err := safeName(header.Linkname)
+			if err != nil || target == "" {
+				return written, fmt.Errorf(
+					"reassemble: hard link %s points outside the archive", header.Name)
+			}
+			if parent := path.Dir(name); parent != "." {
+				if err := root.MkdirAll(parent, 0o700); err != nil {
+					return written, fmt.Errorf("reassemble: create %s: %w", parent, err)
+				}
+			}
+			if err := root.Link(target, name); err != nil {
+				return written, fmt.Errorf("reassemble: link %s to %s: %w", header.Name, header.Linkname, err)
+			}
+			written++
+		case tar.TypeXGlobalHeader:
+			// Settings for the members after it, not a member.
 		default:
-			// Devices, fifos and hard links are not part of an account
-			// payload and are skipped rather than reproduced.
+			// A device, a fifo or anything else this cannot make again is
+			// said by name: a restore that quietly lacks a member is worse
+			// than one that stops and says which.
+			return written, fmt.Errorf("reassemble: %s is of tar type %q, which a restore cannot reproduce",
+				header.Name, header.Typeflag)
 		}
 	}
 }

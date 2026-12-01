@@ -17,6 +17,7 @@ import (
 	"github.com/shukiv/gniza/internal/pkgacct"
 	"github.com/shukiv/gniza/internal/protocol"
 	"github.com/shukiv/gniza/internal/resticrun"
+	"github.com/shukiv/gniza/internal/sqldump"
 	"github.com/shukiv/gniza/internal/staging"
 )
 
@@ -134,20 +135,6 @@ func New(cfg Config) *Agent {
 
 		stagingRetryAfter: time.Minute,
 	}
-}
-
-// worthExportingAgain reports whether staging failed in a way MySQL itself
-// says to try again: a table redefined while it was dumped (1412), a
-// deadlock (1213), or a connection the server dropped mid-dump (2013). The
-// panel's export carries mysqldump's words in its error.
-func worthExportingAgain(err error) bool {
-	message := err.Error()
-	for _, said := range []string{"Error 1412", "Error 1213", "Error 2013"} {
-		if strings.Contains(message, said) {
-			return true
-		}
-	}
-	return false
 }
 
 // Enrol reports this host's capabilities to the controller.
@@ -492,7 +479,8 @@ func (a *Agent) RunJob(ctx context.Context, assignment protocol.JobAssignment) p
 			})
 		}
 		payload, err = stage()
-		if err != nil && worthExportingAgain(err) {
+		// The panel's export carries mysqldump's own words in its error.
+		if err != nil && sqldump.SaysTryAgain(err.Error()) {
 			// A table redefined while it was being dumped -- a security
 			// plugin emptying its scan table, say -- ends the dump with
 			// MySQL's own advice to try again, and the same export a

@@ -277,6 +277,11 @@ type JobReport struct {
 	// to put back, one line each. Unlike Missing it is not a hole in the
 	// backup and does not make the run partial.
 	Warnings []string `json:"warnings,omitempty"`
+	// Degraded is why the backup is not quite what the schedule asked for,
+	// empty when it is: a shape that deduplicates badly, or a skip that
+	// could not be honoured. The backup is whole and restores in full, so
+	// this is not a warning and is never reported as one.
+	Degraded string `json:"degraded,omitempty"`
 	// Staged is what this run put in front of restic, so the history can
 	// say what a backup was a backup of.
 	Staged *Staged `json:"staged,omitempty"`

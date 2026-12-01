@@ -370,9 +370,14 @@ func (a *Agent) holdLease(ctx context.Context, jobID, claimToken string, restore
 func recordPayload(report *protocol.JobReport, payload pkgacct.Payload, log *slog.Logger) {
 	if payload.Degraded {
 		// Not only about deduplication: this is also where a skip that
-		// the host cannot honour in full is said out loud.
+		// the host cannot honour in full is said out loud. It is not a
+		// warning: the backup is whole, so it goes on its own field.
 		log.Warn("the payload is not quite what the schedule asked for",
 			"reason", payload.Reason)
+		report.Degraded = payload.Reason
+		if report.Degraded == "" {
+			report.Degraded = "the backup is not as the schedule asked"
+		}
 	}
 	for _, omission := range payload.Missing {
 		// At warn, not debug: this is the operator's business on every

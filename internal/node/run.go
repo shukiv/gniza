@@ -353,6 +353,7 @@ func (e *Engine) runBackup(ctx context.Context, stored nodestore.Job) error {
 	stored.StagingErr = report.StagingError
 	stored.Missing = report.Missing
 	stored.Warnings = report.Warnings
+	stored.Degraded = report.Degraded
 	stored.Staged = nil
 	if report.Staged != nil {
 		stored.Staged = &nodestore.JobStaged{
@@ -513,6 +514,9 @@ func backupDetail(stored nodestore.Job, names map[string]string) string {
 	// everything is here, and it may not all go back.
 	for _, warning := range stored.Warnings {
 		lines = append(lines, "May not restore in full -- "+warning)
+	}
+	if stored.Degraded != "" {
+		lines = append(lines, "Not quite as scheduled -- "+stored.Degraded)
 	}
 	for _, target := range stored.Targets {
 		where := names[target.RepositoryID]

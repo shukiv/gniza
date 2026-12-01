@@ -403,6 +403,9 @@ type Job struct {
 	// it is the difference between a backup and a restore, and nobody
 	// finds it out on the day they need it unless it is written here.
 	Warnings []string `json:"warnings,omitempty"`
+	// Degraded is why the backup is not quite as scheduled, empty when it
+	// is. Not a restore hazard, so it is shown apart from Warnings.
+	Degraded string `json:"degraded,omitempty"`
 	// Staged is what the run put in front of restic: the parts, the
 	// paths and the databases. Runs from before this was recorded have
 	// none, and say so rather than guess.

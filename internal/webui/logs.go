@@ -66,6 +66,7 @@ func (q logSearch) matchesJob(run nodestore.Job, destinations, schedules map[str
 		pageStamp(run), run.StagingErr}
 	said = append(said, run.Missing...)
 	said = append(said, run.Warnings...)
+	said = append(said, run.Degraded)
 	if run.Staged != nil {
 		said = append(said, stagedWords(run)...)
 		said = append(said, run.Staged.Paths...)

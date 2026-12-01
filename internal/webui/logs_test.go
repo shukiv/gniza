@@ -125,6 +125,34 @@ func TestTheLogsSayWhatARunBackedUpAndCanBeSearched(t *testing.T) {
 	}
 }
 
+// A run whose backup is not quite as the schedule asked says so, with the
+// reason, under its own label. It must not borrow "may not restore in
+// full": nothing is wrong with the restore, and an operator who reads that
+// badge would go looking for a fault that is not there.
+func TestADegradedRunSaysItIsNotAsScheduledNotThatItMayNotRestore(t *testing.T) {
+	client, _, engine := newUI(t)
+	_, _, bob := seedLogs(t, engine.Store())
+
+	degraded := bob
+	degraded.ID = nodestore.NewID()
+	degraded.Warnings = nil
+	degraded.Degraded = "the email was left out, but ~/etc is in the archive with the mailbox names"
+	if _, err := engine.Store().PutJob(degraded); err != nil {
+		t.Fatal(err)
+	}
+
+	_, page := get(t, client, "/logs")
+	if !strings.Contains(page, "Not quite as scheduled") {
+		t.Error("the Logs page does not say a run was not as scheduled")
+	}
+	if !strings.Contains(page, "the email was left out, but ~/etc is in the archive") {
+		t.Error("the Logs page does not say why the run was not as scheduled")
+	}
+	if strings.Contains(page, "may not restore in full") {
+		t.Error("a run that was only degraded is labelled as one that may not restore in full")
+	}
+}
+
 func contains(list []string, value string) bool {
 	for _, item := range list {
 		if item == value {

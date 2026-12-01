@@ -167,6 +167,10 @@
         <div><span class="cpr:pill cpr:badge-warning">may not restore in full</span>
           <span class="cpr:sublabel">{{.}}</span></div>
         {{end}}
+        {{with .Degraded}}
+        <div><span class="cpr:pill cpr:badge-info">Not quite as scheduled</span>
+          <span class="cpr:sublabel">{{.}}</span></div>
+        {{end}}
       </td>
       <td class="cpr:mono" data-sort="{{addedBytes .Targets}}">
         {{range .Targets}}{{if eq (printf "%s" .Status) "success"}}
@@ -219,6 +223,7 @@
         {{end}}
         {{range .Missing}}<p class="cpr:mt-1"><span class="cpr:pill cpr:badge-warning">not backed up</span> <span class="cpr:text-xs">{{.}}</span></p>{{end}}
         {{range .Warnings}}<p class="cpr:mt-1"><span class="cpr:pill cpr:badge-warning">may not restore in full</span> <span class="cpr:text-xs">{{.}}</span></p>{{end}}
+        {{with .Degraded}}<p class="cpr:mt-1"><span class="cpr:pill cpr:badge-info">Not quite as scheduled</span> <span class="cpr:text-xs">{{.}}</span></p>{{end}}
         {{if .StagingErr}}<div class="cpr:alert cpr:alert-soft cpr:alert-error cpr:mt-2" role="alert"><div>Nothing was stored: {{.StagingErr}}</div></div>{{end}}
 
         {{range .Targets}}

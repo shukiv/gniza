@@ -238,6 +238,9 @@ func TestStandaloneBackupAndRestoreThroughTheInterface(t *testing.T) {
 	s.provider.Warnings = []string{
 		"12352 files are owned by another account, the first of them public_html/wp-config.php",
 	}
+	// And the backup is not taken in the shape the schedule asked for, which
+	// is a different thing from a restore that will not get all the way.
+	s.provider.Degraded = "the home directory is in the archive as well as the files"
 	s.post(t, "/accounts", "/accounts/backup", map[string]string{
 		"account": "customer1", "policy": policies[0].ID,
 	})
@@ -267,6 +270,14 @@ func TestStandaloneBackupAndRestoreThroughTheInterface(t *testing.T) {
 	}
 	if logs := s.page(t, "/logs"); !strings.Contains(logs, "public_html/wp-config.php") {
 		t.Error("the runs page does not say the backup may not restore in full")
+	}
+	// The run also says it is not as scheduled, with why, and that is kept
+	// apart from the restore warning above.
+	if !strings.Contains(jobs[0].Degraded, "home directory is in the archive") {
+		t.Errorf("the run does not carry why it is not as scheduled: %q", jobs[0].Degraded)
+	}
+	if logs := s.page(t, "/logs"); !strings.Contains(logs, "Not quite as scheduled") {
+		t.Error("the runs page does not say the backup is not as scheduled")
 	}
 
 	// 4. The restore page offers that snapshot.

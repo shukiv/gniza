@@ -26,3 +26,34 @@ func TestWhatStagingFoundOutReachesTheReport(t *testing.T) {
 		t.Errorf("what the backup may not restore is not on the report: %q", report.Warnings)
 	}
 }
+
+// A payload taken in a shape that deduplicates badly, or that cannot leave
+// out what the schedule asked, is not a restore hazard and must not be
+// reported as one. It still has to reach the report with its reason, so
+// the operator can see it on the run rather than only on this machine.
+func TestTheReasonAPayloadIsDegradedReachesTheReport(t *testing.T) {
+	var report protocol.JobReport
+	recordPayload(&report, pkgacct.Payload{
+		Account:  "hayagold",
+		Degraded: true,
+		Reason:   "pkgacct on this server cannot exclude the home directory; metadata archive duplicates it",
+	}, slog.New(slog.DiscardHandler))
+
+	if !strings.Contains(report.Degraded, "duplicates it") {
+		t.Errorf("why the backup is not as scheduled is not on the report: %q", report.Degraded)
+	}
+	if len(report.Warnings) != 0 {
+		t.Errorf("a degraded payload is not a restore hazard but was reported as one: %q", report.Warnings)
+	}
+}
+
+// A healthy payload says nothing about being degraded, so the report stays
+// as it was for every run that was never degraded.
+func TestAHealthyPayloadIsNotReportedDegraded(t *testing.T) {
+	var report protocol.JobReport
+	recordPayload(&report, pkgacct.Payload{Account: "hayagold"}, slog.New(slog.DiscardHandler))
+
+	if report.Degraded != "" {
+		t.Errorf("a payload that is as scheduled was reported degraded: %q", report.Degraded)
+	}
+}

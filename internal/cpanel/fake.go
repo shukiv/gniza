@@ -51,6 +51,10 @@ type Fake struct {
 	// that needs a backup which stored everything and may still not
 	// restore in full.
 	Warnings []string
+	// Degraded, when set, makes every staged payload degraded for this
+	// reason, for a test that needs a backup not taken as the schedule
+	// asked without breaking anything to make one.
+	Degraded string
 	// Missing is what every staged payload reports it had to leave out,
 	// for a test that needs a backup with a hole in it without breaking
 	// a database to make one.
@@ -233,6 +237,9 @@ func (f *Fake) Stage(ctx context.Context, req panel.StageRequest) (pkgacct.Paylo
 		}
 	}
 	payload.Warnings = f.Warnings
+	if f.Degraded != "" {
+		payload.Degraded, payload.Reason = true, f.Degraded
+	}
 	payload.Missing = append(payload.Missing, f.Missing...)
 	return payload, nil
 }

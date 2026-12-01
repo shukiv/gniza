@@ -3,6 +3,7 @@ package directadmin
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -146,6 +147,10 @@ func (r *Real) accountIdentity(account string) (uid, gid uint32, home string, er
 		lookup = user.Lookup
 	}
 	found, err := lookup(account)
+	var unknown user.UnknownUserError
+	if errors.As(err, &unknown) {
+		return 0, 0, "", fmt.Errorf("directadmin: %s is %w", account, panel.ErrNoSuchAccount)
+	}
 	if err != nil {
 		return 0, 0, "", fmt.Errorf("directadmin: resolve account identity: %w", err)
 	}

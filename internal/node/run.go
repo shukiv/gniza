@@ -1708,13 +1708,23 @@ func (e *Engine) sweepDelivered(ctx context.Context, cutoff time.Time) {
 			continue
 		}
 		if e.BelongsToCurrentHolder(restore) {
-			if err := deliverer.RemoveFromHome(ctx, restore.Account, restore.DeliveredPath); err != nil {
+			err := deliverer.RemoveFromHome(ctx, restore.Account, restore.DeliveredPath)
+			switch {
+			case errors.Is(err, panel.ErrNoSuchAccount):
+				// The home directory went with the account, so the copy
+				// went too. Retrying would fail the same way every tick.
+				e.log.Info("a delivered copy's account is gone, so the copy went with it",
+					"restore_id", restore.ID, "account", restore.Account)
+			case err != nil:
+				// Anything else leaves the copy on disk: keep the record
+				// so the next sweep tries again.
 				e.log.Error("remove a delivered copy", "restore_id", restore.ID,
 					"account", restore.Account, "error", err)
 				continue
+			default:
+				e.log.Info("removed a delivered copy nobody came back for",
+					"restore_id", restore.ID, "account", restore.Account)
 			}
-			e.log.Info("removed a delivered copy nobody came back for",
-				"restore_id", restore.ID, "account", restore.Account)
 		}
 		restore.DeliveredPath = ""
 		if _, err := e.store.PutRestore(restore); err != nil {

@@ -106,7 +106,10 @@ type HomeDeliverer interface {
 	DeliverToHome(ctx context.Context, user, from, name string) (string, error)
 	// RemoveFromHome removes a file DeliverToHome wrote, as the account,
 	// for the same reason: root removing a path inside a home directory
-	// is root following whatever the account put at that path.
+	// is root following whatever the account put at that path. When the
+	// account is no longer on the server its home directory went with
+	// it, so the error wraps ErrNoSuchAccount and the caller stops
+	// asking; any other error means the copy may still be there.
 	RemoveFromHome(ctx context.Context, user, path string) error
 }
 

@@ -2,12 +2,34 @@ package directadmin
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/user"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/shukiv/gniza/internal/panel"
 )
+
+// An account that is not on the server any more is said to be gone, so
+// the caller can stop asking for it. A home directory that is missing
+// while the account exists is a different failure, and is not called gone.
+func TestAnAccountThatIsNotOnTheServerIsSaidToBeGone(t *testing.T) {
+	home := t.TempDir()
+	real := &Real{lookupUser: func(name string) (*user.User, error) {
+		if name == "studio" {
+			return &user.User{Uid: "1001", Gid: "1001", HomeDir: filepath.Join(home, "missing")}, nil
+		}
+		return nil, user.UnknownUserError(name)
+	}}
+	if _, _, _, err := real.accountIdentity("gnzdrill"); !errors.Is(err, panel.ErrNoSuchAccount) {
+		t.Errorf("a name with no user = %v, want ErrNoSuchAccount", err)
+	}
+	if _, _, _, err := real.accountIdentity("studio"); err == nil || errors.Is(err, panel.ErrNoSuchAccount) {
+		t.Errorf("a user whose home is missing = %v, want a failure that is not called gone", err)
+	}
+}
 
 // A copy lands under the account's home directory under one file name,
 // and nothing that is not one file name is written anywhere.

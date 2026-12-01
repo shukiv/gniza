@@ -163,6 +163,15 @@ func TestNativeCommandProcess(t *testing.T) {
 	if scenario == "failure-zero" {
 		fmt.Println("2026/09/08 05:41:23 error running backup task       error=error code 1: disk full")
 	}
+	if scenario == "failure-dump" {
+		// The shape DirectAdmin gave on .58 on 2026-11-09: the cause at the
+		// end of a record whose start is the task's options.
+		fmt.Println("2026/09/08 05:41:23 error running backup task       data=map[action:[backup] select0:[studio]] " +
+			"error=error code 1: Database: exporting database \"studio_wp\": exit status 3: mysqldump: Error 1412: " +
+			"Table definition has changed, please retry transaction when dumping table `wp_wffilemods` at row: 0")
+		fmt.Println()
+		fmt.Println(" <5:41:23>")
+	}
 	if scenario == "overflow" {
 		fmt.Print(strings.Repeat("x", (1<<20)+1))
 	}
@@ -340,6 +349,27 @@ func TestNativeStageNeverAcceptsFailedStaleOrUntrustedOutput(t *testing.T) {
 			after, _ := os.ReadFile(old)
 			if string(before) != string(after) {
 				t.Fatal("stale archive overwritten")
+			}
+		})
+	}
+}
+
+// What DirectAdmin says went wrong leads the error, so the sentence an
+// operator reads first is the cause rather than the task it came from.
+func TestANativeFailureSaysWhyFirst(t *testing.T) {
+	for scenario, want := range map[string]string{
+		"failure-zero": "reported an error: error code 1: disk full; inspect its transcript",
+		"failure-dump": `reported an error: error code 1: Database: exporting database "studio_wp": exit status 3: ` +
+			"mysqldump: Error 1412: Table definition has changed, please retry transaction when dumping table " +
+			"`wp_wffilemods` at row: 0; inspect its transcript",
+	} {
+		t.Run(scenario, func(t *testing.T) {
+			r := nativeHost(t)
+			t.Setenv("GNIZA_NATIVE_SCENARIO", scenario)
+			_, err := r.Stage(t.Context(), panel.StageRequest{Account: panel.AccountInfo{User: "studio"},
+				StagingDir: privateStaging(t), Mode: pkgacct.ModeMonolithic})
+			if err == nil || !strings.Contains(err.Error(), want) {
+				t.Fatalf("the error does not lead with why it failed:\n%v", err)
 			}
 		})
 	}

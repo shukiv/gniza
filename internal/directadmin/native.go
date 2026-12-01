@@ -297,6 +297,45 @@ func (r *contextReader) Read(p []byte) (int, error) {
 // Unrecognised/truncated output fails closed, not as an assumed success.
 var nativeRecord = regexp.MustCompile(`^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}\s+(info|error|warn)\s+(.*)$`)
 
+// nativeTimeMark is the "<2:00:54>" DirectAdmin puts after a failure.
+var nativeTimeMark = regexp.MustCompile(`^<\d{1,2}:\d{2}:\d{2}>$`)
+
+// nativeErrorDetail is what DirectAdmin's first error record says went
+// wrong: its error= field and the lines that continue it, up to the next
+// record. The transcript follows the error in full, and what an operator
+// read first was the task that failed rather than why -- a mysqldump that
+// met a table changing under it sat in the middle of the task's options.
+// It reads the redacted transcript, so it carries nothing the transcript
+// does not.
+func nativeErrorDetail(transcript string) string {
+	lines := strings.Split(transcript, "\n")
+	for i, line := range lines {
+		record := nativeRecord.FindStringSubmatch(line)
+		if record == nil || record[1] != "error" {
+			continue
+		}
+		_, detail, found := strings.Cut(record[2], "error=")
+		if !found {
+			return ""
+		}
+		parts := []string{detail}
+		for _, more := range lines[i+1:] {
+			if nativeRecord.MatchString(more) {
+				break
+			}
+			if more = strings.TrimSpace(more); more != "" && !nativeTimeMark.MatchString(more) {
+				parts = append(parts, more)
+			}
+		}
+		text := []rune(strings.Join(strings.Fields(strings.Join(parts, " ")), " "))
+		if len(text) > 600 {
+			return string(text[:600]) + "…"
+		}
+		return string(text)
+	}
+	return ""
+}
+
 type nativeOutput struct {
 	bytes.Buffer
 	overflow bool
@@ -379,6 +418,10 @@ func (r *Real) runNative(ctx context.Context, action, selection, destination str
 			continue
 		}
 		if record[1] == "error" {
+			if detail := nativeErrorDetail(transcript); detail != "" {
+				return transcript, fmt.Errorf("directadmin: native %s reported an error: %s; inspect its transcript",
+					action, detail)
+			}
 			return transcript, fmt.Errorf("directadmin: native %s reported an error; inspect its transcript", action)
 		}
 		message := record[2]

@@ -56,6 +56,9 @@ type Agent struct {
 	restoresIn func() *staging.Manager
 	runner     *resticrun.Runner
 	log        *slog.Logger
+	// stagingRetryAfter is how long an export that met a database
+	// changing under it waits before it is tried once more.
+	stagingRetryAfter time.Duration
 
 	// PollInterval is the pause after an empty poll. The controller holds
 	// the request open, so this is a backstop, not the polling rate.
@@ -128,7 +131,23 @@ func New(cfg Config) *Agent {
 		ResticVersion: cfg.ResticVersion,
 		PollInterval:  interval,
 		TargetTimeout: targetTimeout,
+
+		stagingRetryAfter: time.Minute,
 	}
+}
+
+// worthExportingAgain reports whether staging failed in a way MySQL itself
+// says to try again: a table redefined while it was dumped (1412), a
+// deadlock (1213), or a connection the server dropped mid-dump (2013). The
+// panel's export carries mysqldump's words in its error.
+func worthExportingAgain(err error) bool {
+	message := err.Error()
+	for _, said := range []string{"Error 1412", "Error 1213", "Error 2013"} {
+		if strings.Contains(message, said) {
+			return true
+		}
+	}
+	return false
 }
 
 // Enrol reports this host's capabilities to the controller.
@@ -464,12 +483,49 @@ func (a *Agent) RunJob(ctx context.Context, assignment protocol.JobAssignment) p
 		mode = pkgacct.ModeSystem
 		payload, err = a.provider.StageSystem(ctx, dir.Path)
 	} else {
-		payload, err = a.provider.Stage(ctx, panel.StageRequest{
-			Account: account, StagingDir: dir.Path, Mode: mode,
-			SkipHomedir:   assignment.SkipHomedir,
-			SkipDatabases: assignment.SkipDatabases,
-			SkipEmail:     assignment.SkipEmail,
-		})
+		stage := func() (pkgacct.Payload, error) {
+			return a.provider.Stage(ctx, panel.StageRequest{
+				Account: account, StagingDir: dir.Path, Mode: mode,
+				SkipHomedir:   assignment.SkipHomedir,
+				SkipDatabases: assignment.SkipDatabases,
+				SkipEmail:     assignment.SkipEmail,
+			})
+		}
+		payload, err = stage()
+		if err != nil && worthExportingAgain(err) {
+			// A table redefined while it was being dumped -- a security
+			// plugin emptying its scan table, say -- ends the dump with
+			// MySQL's own advice to try again, and the same export a
+			// minute later meets nothing of the kind. Without this the
+			// account had no backup until the next night. Once only: a
+			// second failure is the operator's to see.
+			first := err
+			log.Warn("a database changed while it was exported; exporting it once more",
+				"error", first, "after", a.stagingRetryAfter)
+			// A fresh directory, so the second export starts where the
+			// first one did. The deferred release takes whichever dir is
+			// current when the job ends.
+			err = a.staging.Release(dir)
+			dir = nil
+			if err == nil {
+				select {
+				case <-ctx.Done():
+					err = ctx.Err()
+				case <-time.After(a.stagingRetryAfter):
+				}
+			}
+			if err == nil {
+				dir, err = a.staging.Allocate(assignment.CPanelUser, estimate)
+			}
+			if err == nil {
+				payload, err = stage()
+			}
+			if err != nil {
+				err = fmt.Errorf("the export failed twice: %w (and on retry: %v)", first, err)
+			} else {
+				log.Info("exported on the second attempt")
+			}
+		}
 	}
 	if err != nil {
 		log.Error("stage payload", "error", err)

@@ -8,6 +8,7 @@
   <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/shukiv/gniza"></a>
   <a href="https://restic.net/"><img alt="Built on restic" src="https://img.shields.io/badge/built%20on-restic-0c6cd9"></a>
   <a href="docs/README.md"><img alt="Runs on cPanel/WHM, DirectAdmin and plain servers" src="https://img.shields.io/badge/runs%20on-cPanel%20%7C%20DirectAdmin%20%7C%20plain%20server-555"></a>
+  <a href="https://translate.jabali-panel.com/engage/gniza/"><img alt="Translation status" src="https://translate.jabali-panel.com/widget/gniza/svg-badge.svg"></a>
 </p>
 
 # Gniza
@@ -268,6 +269,55 @@ directory, reachable only from the management network, recorded as
 | Fleet: controller API, mTLS, job leasing, scheduler, vault, maintenance runner | working, covered by the e2e suite |
 | Controller web UI | not built; the API and CLI are the fleet interface |
 | Azure/GCS/rclone destinations | not built |
+
+## Translations
+
+[![Translation status](https://translate.jabali-panel.com/widget/gniza/svg-badge.svg)](https://translate.jabali-panel.com/engage/gniza/)
+
+Gniza is translated on Weblate at
+**<https://translate.jabali-panel.com/projects/gniza/>**, the same instance
+that translates Jabali. English is the source; every other language is
+written there and committed back to this repository, and a release carries
+whatever was finished before it was built.
+
+The account holder's page inside cPanel and DirectAdmin is translatable
+today; the operator's pages, the service's messages and the terminal follow.
+The page speaks the language the account's own panel is set to -- cPanel's
+`LOCALE`, DirectAdmin's `language` -- and English for anything not yet
+translated.
+
+### For translators
+
+Sign up at [translate.jabali-panel.com](https://translate.jabali-panel.com/engage/gniza/)
+and translate in the browser: no git, no build. Read the project's
+instructions there first; the short version:
+
+- Translations are plain text. HTML you type is shown as it is, not
+  interpreted. A name in bold or a folder in a code font is put in by the
+  page; the words only say where.
+- Keep every `{{placeholder}}` exactly as written, with no spaces inside the
+  braces. You may move one to suit your word order, never rename or drop it.
+- Do not translate product names: Gniza, cPanel, DirectAdmin, restic,
+  MySQL, MariaDB, AutoSSL.
+- If an English string is unclear or wrong, comment on it rather than
+  guessing; it is fixed at the source, once, for every language.
+
+Missing your language? Add it on Weblate, or open an issue.
+
+### For developers
+
+- **`internal/i18n/locales/en/*.json` is the only catalog edited by hand.**
+  Weblate owns the other languages; a hand edit there is overwritten.
+- One file per area (`common`, `user`, and later `admin`, `messages`,
+  `tui`); Weblate makes each a component of its own when the English file
+  lands. Keys are i18next JSON v4: nested objects, plurals as `_one` and
+  `_other`, values as `{{name}}`.
+- Templates say `{{t "user.home.choose"}}`, or `{{th "key" "name" (strong
+  .Value)}}` when a value is markup the page builds; Go says
+  `i18n.T(lang, "key", "name", value)`. Add the key and its English in the
+  commit that uses it: `TestEveryKeyThePagesNameHasWords` fails otherwise.
+- A key that only looks like a plural (`select_one`) is refused by
+  `TestOnlyPluralsEndInAPluralSuffix`: Weblate would split it into forms.
 
 ## Five decisions worth knowing before reading the code
 

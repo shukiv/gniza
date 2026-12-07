@@ -1,43 +1,46 @@
 {
     "run": {
-        "success": "",
-        "partial_success": "",
-        "failed": "",
-        "running": ""
+        "success": "Geslaagd",
+        "partial_success": "Gedeeltelijk",
+        "failed": "Mislukt",
+        "running": "Bezig"
     },
     "time": {
-        "never": "",
-        "just_now": "",
-        "minutes_ago": "",
-        "hours_ago": "",
-        "days_ago": ""
+        "never": "nooit",
+        "just_now": "zojuist",
+        "minutes_ago_one": "{{count}} min geleden",
+        "minutes_ago_other": "{{count}} min geleden",
+        "hours_ago_one": "{{count}} u geleden",
+        "hours_ago_other": "{{count}} u geleden",
+        "days_ago_one": "{{count}} dag geleden",
+        "days_ago_other": "{{count}} dagen geleden"
     },
     "list": {
-        "two": "",
-        "comma": "",
-        "last": ""
+        "two": "{{first}} en {{second}}",
+        "comma": "{{first}}, {{second}}",
+        "last": "{{first}} en {{last}}"
     },
     "theme": {
-        "label": "",
-        "system_label": "",
-        "system_title": "",
-        "light_label": "",
-        "light_title": "",
-        "dark_label": "",
-        "dark_title": ""
+        "label": "Kleurthema",
+        "system_label": "Systeemthema gebruiken",
+        "system_title": "Systeem volgen",
+        "light_label": "Licht thema gebruiken",
+        "light_title": "Licht",
+        "dark_label": "Donker thema gebruiken",
+        "dark_title": "Donker"
     },
     "kind": {
-        "files": "",
-        "website": "",
-        "mailbox": "",
-        "database": "",
-        "dns": "",
-        "ssl": "",
-        "settings": "",
-        "cron": "",
-        "domains": "",
-        "ftp": "",
-        "dbusers": "",
-        "system": ""
+        "files": "Bestanden of mappen",
+        "website": "Websitebestanden",
+        "mailbox": "Een mailbox",
+        "database": "Een database",
+        "dns": "DNS-records",
+        "ssl": "SSL-certificaten",
+        "settings": "Paneelconfiguratie",
+        "cron": "Cronjobs",
+        "domains": "Domeinen",
+        "ftp": "FTP-accounts",
+        "dbusers": "Databasegebruikers",
+        "system": "Serverinstellingen"
     }
 }

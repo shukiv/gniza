@@ -42,5 +42,6 @@
         "ftp": "FTP-accounts",
         "dbusers": "Databasegebruikers",
         "system": "Serverinstellingen"
-    }
+    },
+    "language_name": "Engels"
 }

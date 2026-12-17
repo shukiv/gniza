@@ -43,8 +43,8 @@ the foot of the sidebar):
 
 <table>
   <tr>
-    <td><img src="docs/images/web-overview-light.png" alt="The overview in the browser, light theme: all six sources covered, the last scheduled run, where the backups go, and the next run"></td>
-    <td><img src="docs/images/web-overview-dark.png" alt="The same overview in the dark theme"></td>
+    <td><img src="docs/images/web-sources-light.png" alt="The Sources page in the browser, light theme: six folders, each with its last run, size and backups, and buttons to back up, download, open or remove it"></td>
+    <td><img src="docs/images/web-sources-dark.png" alt="The same Sources page in the dark theme"></td>
   </tr>
 </table>
 

@@ -48,10 +48,15 @@ the foot of the sidebar):
   </tr>
 </table>
 
-The same server from the terminal interface, `gniza-agent -tui`, over SSH:
+The same server from the terminal interface, `gniza-agent -tui`, over SSH
+(shown in your GitHub theme):
 
 <p align="center">
-  <img src="docs/images/tui-overview.png" alt="The terminal interface's overview: six accounts covered, one destination, the next run at 02:00, and the last run, six of six succeeded" width="860">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/tui-overview-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/tui-overview-light.png">
+    <img src="docs/images/tui-overview-dark.png" alt="The terminal interface's overview: six accounts covered, one destination, the next run at 02:00, and the last run, six of six succeeded" width="860">
+  </picture>
 </p>
 
 <sub>Taken on a demo server with made-up sites.</sub>

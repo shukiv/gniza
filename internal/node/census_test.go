@@ -3,6 +3,7 @@ package node_test
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -30,13 +31,21 @@ func censusEngineWith(t *testing.T, exec resticrun.Execer) (*nodestore.Store, no
 	return store, attachedRepository(t, store, engine), engine
 }
 
+// censusAnswer is restic answering a census: the stats reading given, and
+// no completion receipts when the census counts them.
+func censusAnswer(command resticrun.Command, reading string) resticrun.CommandResult {
+	if slices.Contains(command.Args, "snapshots") {
+		return resticrun.CommandResult{Stdout: []byte("[]")}
+	}
+	return resticrun.CommandResult{Stdout: []byte(reading)}
+}
+
 // What a repository holds is a question restic answers slowly and over
 // the network, so the page reads it from here rather than asking.
 func TestWhatARepositoryHoldsIsMeasuredAndKept(t *testing.T) {
 	store, repo, engine := censusEngineWith(t, resticrun.ExecFunc(
-		func(_ context.Context, _ resticrun.Command) (resticrun.CommandResult, error) {
-			return resticrun.CommandResult{Stdout: []byte(
-				`{"total_size":103079215104,"snapshots_count":294}`)}, nil
+		func(_ context.Context, command resticrun.Command) (resticrun.CommandResult, error) {
+			return censusAnswer(command, `{"total_size":103079215104,"snapshots_count":294}`), nil
 		}))
 
 	engine.TakeCensusForTest(context.Background(), time.Now())
@@ -98,7 +107,10 @@ func TestAFailedMeasurementKeepsTheLastGoodOne(t *testing.T) {
 func TestAMeasurementDoesNotOverwriteWhatHappenedWhileItRan(t *testing.T) {
 	var store *nodestore.Store
 	var repoID string
-	slow := resticrun.ExecFunc(func(_ context.Context, _ resticrun.Command) (resticrun.CommandResult, error) {
+	slow := resticrun.ExecFunc(func(_ context.Context, command resticrun.Command) (resticrun.CommandResult, error) {
+		if slices.Contains(command.Args, "snapshots") {
+			return censusAnswer(command, ""), nil
+		}
 		// Stand in for the operator approving retention while restic is
 		// still walking the index.
 		stored, err := store.Repository(repoID)
@@ -137,10 +149,11 @@ func TestAMeasurementDoesNotOverwriteWhatHappenedWhileItRan(t *testing.T) {
 // on almost all of them.
 func TestARepositoryMeasuredRecentlyIsNotMeasuredAgain(t *testing.T) {
 	calls := 0
-	counting := resticrun.ExecFunc(func(_ context.Context, _ resticrun.Command) (resticrun.CommandResult, error) {
-		calls++
-		return resticrun.CommandResult{Stdout: []byte(
-			`{"total_size":1,"snapshots_count":1}`)}, nil
+	counting := resticrun.ExecFunc(func(_ context.Context, command resticrun.Command) (resticrun.CommandResult, error) {
+		if slices.Contains(command.Args, "stats") {
+			calls++
+		}
+		return censusAnswer(command, `{"total_size":1,"snapshots_count":1}`), nil
 	})
 	_, _, engine := censusEngineWith(t, counting)
 
@@ -159,9 +172,8 @@ func TestARepositoryMeasuredRecentlyIsNotMeasuredAgain(t *testing.T) {
 // stayed empty forever and nobody could see the disk filling up.
 func TestDestinationSpaceIsMeasuredWithoutANotificationChannel(t *testing.T) {
 	store, repo, engine := censusEngineWith(t, resticrun.ExecFunc(
-		func(_ context.Context, _ resticrun.Command) (resticrun.CommandResult, error) {
-			return resticrun.CommandResult{Stdout: []byte(
-				`{"total_size":1,"snapshots_count":1}`)}, nil
+		func(_ context.Context, command resticrun.Command) (resticrun.CommandResult, error) {
+			return censusAnswer(command, `{"total_size":1,"snapshots_count":1}`), nil
 		}))
 	channels, err := store.Channels()
 	if err != nil {

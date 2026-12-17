@@ -9,9 +9,13 @@ import (
 )
 
 func TestARepositoryIsMeasuredWithoutTakingItsLock(t *testing.T) {
-	var ran string
+	var ran []string
 	r := New(Config{RuntimeDir: t.TempDir()}, ExecFunc(func(_ context.Context, cmd Command) (CommandResult, error) {
-		ran = strings.Join(cmd.Args, " ")
+		ran = append(ran, strings.Join(cmd.Args, " "))
+		if hasTag(cmd.Args, CompletionReceiptTag) {
+			return CommandResult{Stdout: []byte(`[{"id":"aaaaaaaaaaaaaaaa","tags":["cprest:completion-v1"]},` +
+				`{"id":"bbbbbbbbbbbbbbbb","tags":["cprest:completion-v1"]}]`)}, nil
+		}
 		return CommandResult{Stdout: []byte(
 			`{"total_size":103079215104,"total_blob_count":812345,"snapshots_count":294}`)}, nil
 	}))
@@ -20,16 +24,25 @@ func TestARepositoryIsMeasuredWithoutTakingItsLock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if census.SizeBytes != 103079215104 || census.Snapshots != 294 {
+	// Every backup leaves a completion receipt beside it; restic counts
+	// those too, and they are not backups.
+	if census.SizeBytes != 103079215104 || census.Snapshots != 292 {
 		t.Fatalf("census = %+v", census)
 	}
 	// raw-data is what the repository costs its destination, which is the
 	// question an operator with a full disk is asking. And a measurement
-	// must never be the reason a backup cannot start, so it takes no lock.
+	// must never be the reason a backup cannot start, so it takes no lock,
+	// not even to count the receipts.
+	if len(ran) != 2 {
+		t.Fatalf("ran %q", ran)
+	}
 	for _, want := range []string{"stats", "--json", "--no-lock", "--mode raw-data"} {
-		if !strings.Contains(ran, want) {
-			t.Errorf("the measurement did not pass %s: %s", want, ran)
+		if !strings.Contains(ran[0], want) {
+			t.Errorf("the measurement did not pass %s: %s", want, ran[0])
 		}
+	}
+	if !strings.Contains(ran[1], "snapshots") || !strings.Contains(ran[1], "--no-lock") {
+		t.Errorf("the receipts were counted under a lock: %s", ran[1])
 	}
 }
 

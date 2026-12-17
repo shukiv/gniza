@@ -49,6 +49,10 @@ func (c *resticCalls) Exec(_ context.Context, command resticrun.Command) (restic
 		}
 		return resticrun.CommandResult{}, nil
 	}
+	if sub == "snapshots" {
+		// The census counts the completion receipts; there are none.
+		return resticrun.CommandResult{Stdout: []byte(`[]`)}, nil
+	}
 	return resticrun.CommandResult{Stdout: []byte(`{"total_size":1,"snapshots_count":1}`)}, nil
 }
 

@@ -90,6 +90,9 @@ type SnapshotFilter struct {
 	Host string
 	// Latest limits the result to the n most recent matches. Zero means all.
 	Latest int
+	// NoLock lists without taking restic's read lock, for a measurement
+	// that must never stand in the way of a backup or a prune.
+	NoLock bool
 }
 
 // Snapshots lists the snapshots in a repository.
@@ -138,6 +141,9 @@ func (r *Runner) rawSnapshots(ctx context.Context, repo Repository, filter Snaps
 	}
 	if filter.Latest > 0 {
 		args = append(args, "--latest", fmt.Sprint(filter.Latest))
+	}
+	if filter.NoLock {
+		args = append(args, "--no-lock")
 	}
 
 	// Read as restic writes it, not captured and then parsed: see

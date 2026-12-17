@@ -46,5 +46,16 @@ func (r *Runner) Census(ctx context.Context, repo Repository) (RepositoryCensus,
 		return RepositoryCensus{}, fmt.Errorf(
 			"resticrun: restic did not say what the repository holds")
 	}
-	return RepositoryCensus{Snapshots: *stats.Snapshots, SizeBytes: *stats.TotalSize}, nil
+	// restic counts every snapshot, and every backup leaves a completion
+	// receipt of its own beside it. Counted as they are, a server holding
+	// 5,608 backups said it held 19,741. The receipts are not backups.
+	receipts := 0
+	if *stats.Snapshots > 0 {
+		listed, err := r.rawSnapshots(ctx, repo, SnapshotFilter{Tags: []string{CompletionReceiptTag}, NoLock: true})
+		if err != nil {
+			return RepositoryCensus{}, err
+		}
+		receipts = len(listed)
+	}
+	return RepositoryCensus{Snapshots: max(*stats.Snapshots-receipts, 0), SizeBytes: *stats.TotalSize}, nil
 }

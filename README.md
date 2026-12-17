@@ -36,6 +36,26 @@ Running it: **[docs/](docs/README.md)** — install, destinations, schedules,
 restores, and what to do when the server is gone. The design, with the
 reasoning behind each part: **[docs/DESIGN.md](docs/DESIGN.md)**.
 
+## What it looks like
+
+The browser interface, in its light and dark themes (the switch is at
+the foot of the sidebar):
+
+<table>
+  <tr>
+    <td><img src="docs/images/web-overview-light.png" alt="The overview in the browser, light theme: all six sources covered, the last scheduled run, where the backups go, and the next run"></td>
+    <td><img src="docs/images/web-overview-dark.png" alt="The same overview in the dark theme"></td>
+  </tr>
+</table>
+
+The same server from the terminal interface, `gniza-agent -tui`, over SSH:
+
+<p align="center">
+  <img src="docs/images/tui-overview.png" alt="The terminal interface's overview: six accounts covered, one destination, the next run at 02:00, and the last run, six of six succeeded" width="860">
+</p>
+
+<sub>Taken on a demo server with made-up sites.</sub>
+
 ## Two ways to run it
 
 **Standalone** — one server backing itself up, managed from its panel's

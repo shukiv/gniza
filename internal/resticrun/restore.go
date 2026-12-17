@@ -140,20 +140,24 @@ func (r *Runner) rawSnapshots(ctx context.Context, repo Repository, filter Snaps
 		args = append(args, "--latest", fmt.Sprint(filter.Latest))
 	}
 
-	result, err := r.run(ctx, repo, args, secondary{}, nil)
+	// Read as restic writes it, not captured and then parsed: see
+	// newSnapshotStream.
+	stream := newSnapshotStream()
+	result, err := r.run(ctx, repo, args, secondary{}, nil, stream)
+	snapshots, listErr := stream.finish(result.Stdout)
 	if err != nil {
 		return nil, err
 	}
 	if err := classifyExit(result.ExitCode, result.Stderr, false); err != nil {
 		return nil, err
 	}
-
-	var snapshots []Snapshot
-	if result.Truncated {
+	if result.Truncated && len(result.Stdout) > 0 {
+		// A cut-off listing reads as fewer restore points, and as fewer
+		// completion receipts.
 		return nil, fmt.Errorf("resticrun: snapshot listing was truncated")
 	}
-	if err := json.Unmarshal(result.Stdout, &snapshots); err != nil {
-		return nil, fmt.Errorf("resticrun: decode snapshots: %w", err)
+	if listErr != nil {
+		return nil, listErr
 	}
 	return snapshots, nil
 }

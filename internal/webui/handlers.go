@@ -652,14 +652,23 @@ func (s *Server) revealRecovery(w http.ResponseWriter, r *http.Request, reposito
 		s.log.Error("read the destinations", "error", err)
 		return false
 	}
-	s.render(w, r, "destinations.html", "admin.title.backup_destinations", "destinations", destinationsView{
+	view := destinationsView{
 		Destinations: views,
 		Hostname:     s.engine.Settings().Hostname,
 		Revealed:     &card,
 		RevealedID:   repositoryID,
 		Unnoted:      unnoted(views),
 		JustCreated:  true,
-	})
+	}
+	// A script that adds a destination prints what it is answered, into a
+	// terminal, a log or a transcript, and the password to the backups
+	// went with it. Data carries the key only when asked for (the
+	// terminal asks); a script fetches it into a file with
+	// destinations/recovery/card.
+	if wantsData(r) && r.PostFormValue("reveal") == "" {
+		view.Revealed = nil
+	}
+	s.render(w, r, "destinations.html", "admin.title.backup_destinations", "destinations", view)
 	return true
 }
 
@@ -3002,7 +3011,10 @@ type restoreView struct {
 	RepositoryID string
 	Snapshots    []resticrun.Snapshot
 	Restores     []restoreRow
-	LookupError  string
+	// Queued is the restore the operator was sent back here after
+	// queuing: what became of it, and where it left what it recovered.
+	Queued      *restoreRow
+	LookupError string
 
 	// The file picker for a whole-account restore: what the chosen
 	// snapshot holds at the path being looked at, so files are picked
@@ -3283,6 +3295,12 @@ func (s *Server) handleRestore(w http.ResponseWriter, r *http.Request) {
 		Restores:     collectableRows(restores),
 		Account:      r.URL.Query().Get("account"),
 		RepositoryID: r.URL.Query().Get("repository"),
+	}
+	if id := r.URL.Query().Get("restore"); id != "" {
+		if queued, err := s.engine.Store().Restore(id); err == nil {
+			row := collectableRows([]nodestore.Restore{queued})[0]
+			view.Queued = &row
+		}
 	}
 	for _, gone := range deleted {
 		if gone.Account == view.Account {
@@ -3650,18 +3668,20 @@ func (s *Server) handleRestoreItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := s.engine.QueueRestore(restore); err != nil {
+	queued, err := s.engine.QueueRestore(restore)
+	if err != nil {
 		s.redirect(w, r, back, "error", err.Error())
 		return
 	}
 	if restore.Apply {
-		s.redirect(w, r, back, "ok",
+		s.redirect(w, r, queuedRestore(back, queued.ID), "ok",
 			"Queued. It WILL replace this part of the live account when it runs.")
 		return
 	}
-	s.redirect(w, r, back, "ok",
+	s.redirect(w, r, queuedRestore(back, queued.ID), "ok",
 		"Queued. What it recovers is left on this server to collect — "+
-			"nothing on the live account is touched.")
+			"nothing on the live account is touched. Where it is, once it has run, "+
+			"is shown below and under Logs → Restores.")
 }
 
 func (s *Server) handleStartRestore(w http.ResponseWriter, r *http.Request) {
@@ -3707,21 +3727,23 @@ func (s *Server) handleStartRestore(w http.ResponseWriter, r *http.Request) {
 		s.redirect(w, r, "/restore?account="+restore.Account, "error", err.Error())
 		return
 	}
-	message := "Restore queued. The archive will be left on this server; nothing is overwritten."
+	message := "Restore queued. What it rebuilds is left on this server; nothing is " +
+		"overwritten. Where it is, once it has run, is shown below and under Logs → Restores."
 	if queued.Apply {
 		message = "Restore queued. It WILL overwrite the live account when it runs."
 	}
-	s.redirect(w, r, "/restore?account="+restore.Account, "ok", message)
+	s.redirect(w, r, queuedRestore("/restore?account="+url.QueryEscape(restore.Account), queued.ID), "ok", message)
 }
 
 // handleVerifyRequest rehearses a restore of an account's newest backup.
 func (s *Server) handleVerifyRequest(w http.ResponseWriter, r *http.Request) {
 	account := r.PostFormValue("account")
-	if _, err := s.engine.QueueDrill(r.Context(), account); err != nil {
+	queued, err := s.engine.QueueDrill(r.Context(), account)
+	if err != nil {
 		s.redirect(w, r, "/accounts", "error", err.Error())
 		return
 	}
-	s.redirect(w, r, "/restore", "ok", fmt.Sprintf(
+	s.redirect(w, r, queuedRestore("/restore", queued.ID), "ok", fmt.Sprintf(
 		"Rehearsing a restore of %s. It rebuilds the account in scratch space, checks the "+
 			"result and throws it away — the live account is not touched.", account))
 }
@@ -3743,11 +3765,12 @@ func (s *Server) handleDownloadRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := s.engine.QueueDownload(r.Context(), account); err != nil {
+	queued, err := s.engine.QueueDownload(r.Context(), account)
+	if err != nil {
 		s.redirect(w, r, "/accounts", "error", err.Error())
 		return
 	}
-	s.redirect(w, r, "/restore", "ok", fmt.Sprintf(
+	s.redirect(w, r, queuedRestore("/restore", queued.ID), "ok", fmt.Sprintf(
 		"Rebuilding the newest backup of %s. It takes a minute or two; a Download button "+
 			"appears beside it below when it is ready. Nothing on the live account is "+
 			"touched.", account))
@@ -4810,13 +4833,15 @@ func (s *Server) handleRecoverAccount(w http.ResponseWriter, r *http.Request) {
 		s.redirect(w, r, "/restore?tab=server", "error", err.Error())
 		return
 	}
+	// The server tab does not draw the queued restore the way the account
+	// tab does; the id goes along for a script, which follows it in Logs.
 	if queued.Apply {
-		s.redirect(w, r, "/restore?tab=server", "ok", fmt.Sprintf(
+		s.redirect(w, r, queuedRestore("/restore?tab=server", queued.ID), "ok", fmt.Sprintf(
 			"Restoring %s onto this server. It will be handed to %s's own restore when the "+
 				"archive is rebuilt.", account, s.panelName()))
 		return
 	}
-	s.redirect(w, r, "/restore?tab=server", "ok", fmt.Sprintf(
+	s.redirect(w, r, queuedRestore("/restore?tab=server", queued.ID), "ok", fmt.Sprintf(
 		"Rebuilding %s. The archive will be left on this server to inspect; nothing is "+
 			"created until you ask for that.", account))
 }
@@ -5427,7 +5452,8 @@ func (s *Server) startBasket(w http.ResponseWriter, r *http.Request, back string
 			return
 		}
 	}
-	if _, err := s.engine.QueueRestore(restore); err != nil {
+	queued, err := s.engine.QueueRestore(restore)
+	if err != nil {
 		s.redirect(w, r, back, "error", err.Error())
 		return
 	}
@@ -5435,13 +5461,14 @@ func (s *Server) startBasket(w http.ResponseWriter, r *http.Request, back string
 		s.log.Error("empty the recovery basket", "account", account, "error", err)
 	}
 	if apply {
-		s.redirect(w, r, back, "ok",
+		s.redirect(w, r, queuedRestore(back, queued.ID), "ok",
 			"Queued. It WILL replace these parts of the live account when it runs.")
 		return
 	}
-	s.redirect(w, r, back, "ok",
+	s.redirect(w, r, queuedRestore(back, queued.ID), "ok",
 		"Queued. What it recovers is left on this server to collect — "+
-			"nothing on the live account is touched.")
+			"nothing on the live account is touched. Where it is, once it has run, "+
+			"is shown below and under Logs → Restores.")
 }
 
 // languageChoice is one language the operator can choose for the pages:

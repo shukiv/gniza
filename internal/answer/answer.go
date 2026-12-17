@@ -42,6 +42,20 @@ type Flash struct {
 	Message string `json:"message"`
 }
 
+// Outcome is what a form that redirects answers as data, in the body of
+// the same 303 a browser follows. A script reads it from the one response
+// instead of from the query string of the Location.
+type Outcome struct {
+	Kind    string `json:"kind"`
+	Message string `json:"message"`
+	// Location is where a browser would go next: the page the message is
+	// shown on.
+	Location string `json:"location"`
+	// Restore is the id of the restore the form queued, when it queued
+	// one. ?p=logs&tab=restores&q=<id> follows it to its end.
+	Restore string `json:"restore,omitempty"`
+}
+
 // Running is one backup or restore in flight.
 type Running struct {
 	Account string  `json:"account"`

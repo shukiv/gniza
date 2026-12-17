@@ -128,22 +128,7 @@
     <thead><tr><th>{{t "admin.logs.col_when"}}</th><th>{{t "admin.logs.col_account"}}</th><th>{{t "admin.logs.col_what"}}</th><th>{{t "admin.logs.col_result"}}</th><th data-nosort>{{t "admin.logs.col_detail"}}</th></tr></thead>
     <tbody data-live="restores">
     {{range $data.Restores}}
-    <tr class="{{template "runstripe" .Status}}" {{if not .Status.Terminal}}data-running="1"{{end}}>
-      <td class="cpr:mono cpr:whitespace-nowrap" data-sort="{{unix .QueuedAt}}">{{stamp .QueuedAt}}</td>
-      <td class="cpr:font-semibold">{{.Account}}</td>
-      <td>{{.Parts}}{{if .Applied}} <span class="cpr:pill cpr:badge-warning">{{t "admin.logs.applied"}}</span>{{end}}</td>
-      <td data-sort="{{.Status}}">{{template "runstate" .Status}}</td>
-      <td>
-        {{if .Detail}}<div class="cpr:mono cpr:text-xs cpr:text-base-content/70">{{.Detail}}</div>{{end}}
-        {{if .Error}}<div class="cpr:text-xs">{{.Error}}</div>
-        {{else if .Collectable}}
-          <a class="cpr:btn cpr:btn-xs" href="?p=download&amp;id={{.ID}}">{{t "admin.logs.download"}}</a>
-          <div class="cpr:sublabel cpr:mono">{{.ArchivePath}}</div>
-        {{else if .ArchivePath}}
-          <div class="cpr:sublabel">{{t "admin.logs.no_longer"}}</div>
-        {{else}}<span class="cpr:mono cpr:text-xs cpr:text-base-content/70">{{.RestoredTo}}</span>{{end}}
-      </td>
-    </tr>
+    {{template "restorerow" .}}
     {{end}}
     </tbody>
   </table></div>

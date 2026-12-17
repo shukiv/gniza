@@ -993,7 +993,8 @@
     "col_detail": "Detail",
     "gone_server_under": "A backup made by a server that is gone is under {{page}}.",
     "disaster_recovery_link": "Disaster recovery",
-    "history_under": "Restores that have run, and what became of them, are under {{page}}."
+    "history_under": "Restores that have run, and what became of them, are under {{page}}.",
+    "queued_title": "The restore you just asked for"
   },
   "browse": {
     "title": "Browse backups",

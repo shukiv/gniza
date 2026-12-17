@@ -143,7 +143,9 @@ screen says what the keys do there. The first hour is:
    the same tables, so steps 3 and 4 are one form there.)
 
 The same forms are posted with `curl` from a script. Every request
-carries the CSRF token from any page:
+carries the CSRF token from any page. [Scripting](scripting.md) says
+what each form answers as data, how to follow a restore, and why a
+scripted add leaves the recovery key out of its answer:
 
 ```bash
 S=/var/run/gniza/admin/ui.sock

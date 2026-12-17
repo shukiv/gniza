@@ -162,7 +162,9 @@ both, and the [plain-server guide](docs/guide/plain-server.md) keeps the
 
 Under it, every page answers as data when asked with
 `Accept: application/json`. That is what the terminal reads, and what a
-script can.
+script can: [Scripting Gniza over its socket](docs/guide/scripting.md)
+covers the token, what a form answers, restoring and following a restore,
+and the recovery key.
 
 ### Keeping it current
 

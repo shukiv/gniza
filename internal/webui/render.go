@@ -267,8 +267,36 @@ func (s *Server) redirect(w http.ResponseWriter, r *http.Request, path, kind, me
 	// query-only reference against the request path and emits an absolute
 	// one. WHM serves the plugin behind a /cpsessNNN token in the path, so
 	// an absolute path drops the token and the browser lands on a 401.
-	w.Header().Set("Location", "?"+query.Encode())
+	location := "?" + query.Encode()
+	w.Header().Set("Location", location)
+
+	// Still a 303, so the terminal and a browser go on as before; a script
+	// that asked for data gets the outcome in the body as well, and does
+	// not have to take the Location apart to learn whether it worked.
+	if wantsData(r) && accountOf(r) == "" {
+		body, err := json.Marshal(answer.Outcome{
+			Kind: kind, Message: message, Location: location, Restore: query.Get("restore"),
+		})
+		if err == nil {
+			w.Header().Set("Content-Type", answer.Header+"; charset=utf-8")
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			w.WriteHeader(http.StatusSeeOther)
+			_, _ = w.Write(body)
+			return
+		}
+		s.log.Error("answer a form's outcome as data", "error", err)
+	}
 	w.WriteHeader(http.StatusSeeOther)
+}
+
+// queuedRestore is a page to go back to after queuing a restore, carrying
+// the restore's id: the page shows that restore, and a script follows it.
+func queuedRestore(back, id string) string {
+	separator := "?"
+	if strings.Contains(back, "?") {
+		separator = "&"
+	}
+	return back + separator + "restore=" + url.QueryEscape(id)
 }
 
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, status int, err error) {

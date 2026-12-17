@@ -219,6 +219,10 @@ func TestAddingALocalDestinationEndsAtItsRecoveryKey(t *testing.T) {
 	if sent.form.Has("host") {
 		t.Errorf("a local destination sent sftp fields: %v", sent.form)
 	}
+	// Data carries the new key only to a client that asks for it.
+	if sent.form.Get("reveal") != "1" {
+		t.Errorf("the terminal did not ask for the key it shows: %v", sent.form)
+	}
 	view := m.View()
 	for _, want := range []string{"s3cret-words", "/mnt/b/lamp.example", "written down"} {
 		if !strings.Contains(view, want) {

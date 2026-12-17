@@ -408,7 +408,9 @@ func (m Model) destinationsKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
 	case "t":
 		m.busy = "Testing " + d.Name + "…"
-		return m, m.post("/destinations/test", url.Values{"id": {d.ID}}, intentAct)
+		// A test that creates the repository answers with its new key,
+		// which data carries only to a client that shows it.
+		return m, m.post("/destinations/test", url.Values{"id": {d.ID}, "reveal": {"1"}}, intentAct)
 	case "K":
 		m.busy = "Reading the key…"
 		return m, m.post("/destinations/recovery", url.Values{"repository": {d.Repository.ID}}, intentSubmit)
@@ -435,7 +437,7 @@ func destinationForm(hostname string) *form {
 		{"s3", "S3"},
 		{"rest", "REST server"},
 	}
-	return newForm("Add a destination", "/destinations/add",
+	f := newForm("Add a destination", "/destinations/add",
 		textField("name", "Name", "", "What to call it on these screens."),
 		withHelp(choiceField("type", "Type", types, "local"),
 			"A local disk or mounted NAS; another Linux server over SFTP; an S3 or S3-compatible bucket; a restic REST server."),
@@ -458,6 +460,10 @@ func destinationForm(hostname string) *form {
 		withWhen(secretField("password", "Password", ""), whenType("rest")),
 		textField("repo_path", "Repository name", hostname, "The directory the repository is in at the destination. This server's name is the usual choice."),
 	)
+	// Adding one ends on its recovery key, which data carries only to a
+	// client that shows it to the operator.
+	f.fixed.Set("reveal", "1")
+	return f
 }
 
 func withWhen(f field, when func(*form) bool) field {

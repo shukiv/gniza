@@ -6,6 +6,16 @@
 </div>
 {{template "restoretabs" $data.Tab}}
 
+{{with $data.Queued}}
+<div class="cpr:panel">
+  <div class="cpr:pad cpr:border-b cpr:border-base-300"><h2 class="cpr:section-title">{{t "admin.restore.queued_title"}}</h2></div>
+  <div class="cpr:overflow-x-auto" data-tablewrap><table class="cpr:table cpr:table-sm">
+    <thead><tr><th>{{t "admin.logs.col_when"}}</th><th>{{t "admin.logs.col_account"}}</th><th>{{t "admin.logs.col_what"}}</th><th>{{t "admin.logs.col_result"}}</th><th>{{t "admin.logs.col_detail"}}</th></tr></thead>
+    <tbody>{{template "restorerow" .}}</tbody>
+  </table></div>
+</div>
+{{end}}
+
 <div class="cpr:panel">
   <div class="cpr:pad cpr:border-b cpr:border-base-300"><h2 class="cpr:section-title">{{t "admin.restore.choose_backup"}}</h2></div>
   <div class="cpr:pad">

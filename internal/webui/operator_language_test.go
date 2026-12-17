@@ -141,7 +141,7 @@ func TestSettingsStoresOnlyALanguageWithWords(t *testing.T) {
 }
 
 // With the files Gniza ships, every page renders for a Dutch browser, and
-// Settings offers no language whose files are still empty.
+// Settings offers each language its translators have named, by that name.
 func TestTheShippedLanguagesOnTheOperatorsPages(t *testing.T) {
 	untranslated := regexp.MustCompile(`\b(admin|common)\.[a-z_]+\.[a-z_.]+`)
 	client, _, _ := newUI(t)
@@ -166,8 +166,10 @@ func TestTheShippedLanguagesOnTheOperatorsPages(t *testing.T) {
 		}
 	}
 	_, page := get(t, client, "/settings")
-	if strings.Contains(page, `<option value="nl"`) {
-		t.Errorf("Settings offers Dutch before anybody has named it: %s", lineWith(page, `value="nl"`))
+	// Weblate's translators named Dutch on 2026-12-17, first as "Engels":
+	// the word for the English source string, not their language's name.
+	if !strings.Contains(page, `value="nl" lang="nl" >Nederlands</option>`) {
+		t.Errorf("Settings does not offer Dutch by its own name: %s", lineWith(page, `value="nl"`))
 	}
 	if !strings.Contains(page, `value="en" lang="en"`) {
 		t.Errorf("Settings does not offer English: %s", lineWith(page, `name="language"`))

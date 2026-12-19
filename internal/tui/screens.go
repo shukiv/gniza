@@ -61,10 +61,6 @@ type overview struct {
 		Partial    int
 		BytesAdded uint64
 	}
-	Held struct {
-		Copies int
-		Stored uint64
-	}
 }
 
 type destinationRow struct {
@@ -78,6 +74,13 @@ type destinationRow struct {
 		ID              string     `json:"id"`
 		InitialisedAt   *time.Time `json:"initialised_at"`
 		RecoveryNotedAt *time.Time `json:"recovery_noted_at"`
+		// Census is what the destination held when last counted;
+		// MeasuredAt nil means it never has been.
+		Census struct {
+			Snapshots  int        `json:"snapshots"`
+			SizeBytes  uint64     `json:"size_bytes"`
+			MeasuredAt *time.Time `json:"measured_at"`
+		} `json:"census"`
 	}
 	Space struct {
 		TotalBytes  uint64 `json:"total_bytes"`

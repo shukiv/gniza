@@ -11,15 +11,16 @@ import (
 )
 
 // The screens drawn. Every screen is the same frame: a title bar, the
-// tabs, one panel, and a foot that says what is happening and what the
-// keys do. What changes is the panel.
+// tabs on a band, one panel, and a foot that says what is happening and,
+// on a band of its own, what the keys do. What changes is the panel.
 
 func (m Model) View() string {
 	head := m.header()
 	foot := m.footer()
 	// The panel takes what the frame leaves, so the foot sits at the
 	// bottom of the terminal rather than under the last line of content.
-	bodyHeight := m.height - lipgloss.Height(head) - lipgloss.Height(foot) - 3
+	// One line is left over, as Bubble Tea's alt screen wants.
+	bodyHeight := m.height - lipgloss.Height(head) - lipgloss.Height(foot) - 1
 	var body string
 	switch m.mode {
 	case modeForm:
@@ -31,7 +32,8 @@ func (m Model) View() string {
 	default:
 		body = m.screenView()
 	}
-	panel := sPanel.Width(max(m.width-2, 20))
+	body = "\n" + body
+	panel := sPanel.Width(max(m.width, 20))
 	if bodyHeight > lipgloss.Height(body) {
 		panel = panel.Height(bodyHeight)
 	}
@@ -58,26 +60,40 @@ func (m Model) header() string {
 	if page.Update != nil {
 		rightText = sWarn.Render("update "+page.Update.Version+" available") + "  " + rightText
 	}
-	gap := m.width - lipgloss.Width(left) - lipgloss.Width(rightText)
+	gap := m.width - lipgloss.Width(left) - lipgloss.Width(rightText) - 2
 	if gap < 2 {
 		gap = 2
 	}
-	title := left + strings.Repeat(" ", gap) + rightText
+	title := " " + left + strings.Repeat(" ", gap) + rightText
 
-	var tabs []string
-	for which := screen(0); which < screenCount; which++ {
-		name := screenNames[which]
-		if which == screenAccounts && m.choosing() {
-			name = "Sources"
+	// The tabs on a band as wide as the terminal. Where they do not fit
+	// with room around each, the ones not chosen lose theirs.
+	tabRow := func(between string, off lipgloss.Style) string {
+		out := sBand.Render(" ")
+		for which := screen(0); which < screenCount; which++ {
+			name := screenNames[which]
+			if which == screenAccounts && m.choosing() {
+				name = "Sources"
+			}
+			label := fmt.Sprintf("%d %s", which+1, name)
+			if which > 0 {
+				out += sBand.Render(between)
+			}
+			if which == m.screen {
+				out += sTabOn.Render(label)
+			} else {
+				out += off.Render(label)
+			}
 		}
-		label := fmt.Sprintf("%d %s", which+1, name)
-		if which == m.screen {
-			tabs = append(tabs, sTabOn.Render(label))
-		} else {
-			tabs = append(tabs, sTabOff.Render(label))
-		}
+		return out
 	}
-	return title + "\n" + strings.Join(tabs, "")
+	tabs := tabRow("  ", sTabOff)
+	if lipgloss.Width(tabs) > m.width {
+		tabs = tabRow(" ", sTabOff.UnsetPadding())
+	}
+	tabs += sBand.Render(strings.Repeat(" ", max(0, m.width-lipgloss.Width(tabs))))
+	fit := lipgloss.NewStyle().MaxWidth(m.width)
+	return fit.Render(title) + "\n" + fit.Render(tabs)
 }
 
 // hostname is the server's name, from whichever page has said it.
@@ -115,45 +131,42 @@ func (m Model) footer() string {
 	if m.flash != nil {
 		lines = append(lines, indent(banner(m.flash.Kind, m.flash.Message, width-1)))
 	}
-	lines = append(lines, " "+m.keysHelp())
+	lines = append(lines, keyBand(m.width, m.keysHelp()...))
 	return strings.Join(lines, "\n")
 }
 
-func (m Model) keysHelp() string {
+// keysHelp is the keys there are now, as key and label pairs.
+func (m Model) keysHelp() []string {
 	switch m.mode {
 	case modeForm:
-		return chips("tab", "next field", "shift+tab", "back", "space", "toggle / cycle",
-			"enter", "next, submit on the last", "ctrl+s", "submit", "esc", "cancel")
+		return []string{"tab", "next field", "shift+tab", "back", "space", "toggle / cycle",
+			"enter", "next, submit on the last", "ctrl+s", "submit", "esc", "cancel"}
 	case modeConfirm:
-		return chips("y", "yes", "n", "no")
+		return []string{"y", "yes", "n", "no"}
 	case modeReveal:
-		return chips("n", "I have written it down", "esc", "back")
+		return []string{"n", "I have written it down", "esc", "back"}
 	}
-	common := chips("1-7", "screens", "j/k", "move", "r", "reread", "q", "quit")
-	if keys := m.screenKeys(); keys != "" {
-		return keys + "   " + common
-	}
-	return common
+	return append(m.screenKeys(), "1-7", "screens", "j/k", "move", "r", "reread", "q", "quit")
 }
 
 // screenKeys names the keys this screen answers to.
-func (m Model) screenKeys() string {
+func (m Model) screenKeys() []string {
 	switch m.screen {
 	case screenDestinations:
-		return chips("a", "add", "t", "test", "K", "show recovery key", "n", "noted", "d", "remove")
+		return []string{"a", "add", "t", "test", "K", "show recovery key", "n", "noted", "d", "remove"}
 	case screenSchedules:
-		return chips("a", "add", "e", "edit", "R", "run now", "d", "remove")
+		return []string{"a", "add", "e", "edit", "R", "run now", "d", "remove"}
 	case screenAccounts:
 		if m.choosing() {
-			return chips("a", "folders", "m", "MySQL", "p", "PostgreSQL", "c", "containers", "d", "remove", "b", "back up", "B", "back up everything")
+			return []string{"a", "folders", "m", "MySQL", "p", "PostgreSQL", "c", "containers", "d", "remove", "b", "back up", "B", "back up everything"}
 		}
-		return chips("b", "back up", "B", "back up every account")
+		return []string{"b", "back up", "B", "back up every account"}
 	case screenLogs:
-		return chips("t", "next tab")
+		return []string{"t", "next tab"}
 	case screenSettings:
-		return chips("u", "check for an update", "i", "install it")
+		return []string{"u", "check for an update", "i", "install it"}
 	}
-	return ""
+	return nil
 }
 
 func (m Model) confirmView() string {
@@ -193,7 +206,7 @@ func (m Model) revealView() string {
 	}
 	b.WriteString(row("Password", sKey.Render(card.Password)) + "\n\n")
 	b.WriteString(sMuted.Render("Keep it in a password manager, not in a file on this machine.") + "\n")
-	b.WriteString(sMuted.Render("Press ") + sKey.Render("n") + sMuted.Render(" once it is written down; the warning on the destinations screen stops then."))
+	b.WriteString(sMuted.Render("Press ") + sHint.Render("n") + sMuted.Render(" once it is written down; the warning on the destinations screen stops then."))
 	return sAlert.Width(width).Render(b.String())
 }
 
@@ -295,64 +308,103 @@ func (m Model) overviewView() string {
 	v := decode[overview](m, screenOverview)
 	width := m.innerWidth()
 	var b strings.Builder
-	b.WriteString(banner(v.Severity, sTitle.Render(v.Sentence), width) + "\n\n")
 
-	next := "nothing scheduled"
-	nextNote := ""
-	if v.NextRun != "" {
-		next = v.NextRun
-		nextNote = v.NextRunPolicy + ", " + v.NextRunIn
+	// The verdict, in the server's words, with when the next backup is
+	// on the right when there is room for it.
+	mark, tone := "•", sMuted
+	switch v.Severity {
+	case "ok":
+		mark, tone = "✓", sOK
+	case "warn":
+		mark, tone = "!", sWarn
+	case "error", "bad":
+		mark, tone = "✗", sBad
 	}
-	staging := human.Bytes(v.StagingFree)
-	stagingNote := "free for staging"
-	if v.SpaceTight {
-		stagingNote = sWarn.Render("tight: a large account may not fit")
-	}
-	coverage := fmt.Sprintf("%d protected", v.Protected)
-	switch {
-	case v.Unprotected > 0:
-		coverage = sBad.Render(fmt.Sprintf("%d never backed up", v.Unprotected))
-	case v.Failed > 0:
-		coverage = sBad.Render(fmt.Sprintf("%d failing", v.Failed))
-	case v.Stale > 0:
-		coverage = sWarn.Render(fmt.Sprintf("%d stale", v.Stale))
-	}
-	destNote := "none yet"
-	if n := len(v.Destinations); n > 0 {
-		names := make([]string, 0, n)
-		for _, d := range v.Destinations {
-			names = append(names, d.Name)
+	verdict := tone.Bold(true).Render(mark) + "  " + sTitle.Render(v.Sentence)
+	if v.NextRunIn != "" {
+		next := sMuted.Render("Next backup ") + sBrand.Render(v.NextRunIn)
+		if room := width - lipgloss.Width(verdict) - lipgloss.Width(next); room >= 2 {
+			verdict += strings.Repeat(" ", room) + next
 		}
-		destNote = strings.Join(names, ", ")
 	}
-	// Four cards across, the last taking the remainder so the row is
-	// as wide as the panel.
-	each := width / 4
-	last := width - 3*each
-	b.WriteString(cards(width,
-		stat(each, "accounts", fmt.Sprint(len(v.Accounts)), coverage, false),
-		stat(each, "destinations", fmt.Sprint(len(v.Destinations)), destNote, len(v.Destinations) == 0),
-		stat(each, "next run", next, nextNote, false),
-		stat(last, "staging space", staging, stagingNote, v.SpaceTight),
-	) + "\n")
+	b.WriteString(clipWrap(verdict, width) + "\n\n")
 
+	last := figure{label: "Last backup", value: "none yet", note: "nothing has run", tone: sMuted}
 	if run := v.LastRun; run != nil {
-		took := ""
-		if !run.StartedAt.IsZero() && !run.FinishedAt.IsZero() {
-			took = ", took " + since(run.FinishedAt.Sub(run.StartedAt))
-		}
-		outcome := sOK.Render(fmt.Sprintf("%d of %d succeeded", run.Succeeded, run.Accounts))
+		last.value = fmt.Sprintf("%d/%d succeeded", run.Succeeded, run.Accounts)
+		last.tone = sOK
 		if run.Failed > 0 || run.Partial > 0 {
-			outcome = sWarn.Render(fmt.Sprintf("%d of %d succeeded, %d failed, %d partial",
-				run.Succeeded, run.Accounts, run.Failed, run.Partial))
+			last.tone = sWarn
 		}
-		b.WriteString("\n" + row("Last run", fmt.Sprintf("%s · %s · %s added%s", run.Policy, outcome, human.Bytes(run.BytesAdded), took)) + "\n")
+		last.note = run.Policy
+		if !run.StartedAt.IsZero() && !run.FinishedAt.IsZero() {
+			last.note += " · " + since(run.FinishedAt.Sub(run.StartedAt))
+		}
 	}
-	if v.Held.Copies > 0 {
-		b.WriteString(row("Destinations hold", fmt.Sprintf("%d backups, %s after deduplication", v.Held.Copies, human.Bytes(v.Held.Stored))) + "\n")
+	next := figure{label: "Next backup", value: "nothing scheduled", note: "no schedule is on", tone: sWarn}
+	if v.NextRun != "" {
+		next = figure{label: "Next backup", value: v.NextRun, note: v.NextRunPolicy + " · " + v.NextRunIn}
+	}
+	staging := figure{label: "Staging space", value: human.Bytes(v.StagingFree) + " free", note: "available for staging"}
+	if v.SpaceTight {
+		staging.tone, staging.note = sWarn, "tight: a large account may not fit"
+	}
+	b.WriteString(strip(width, last, next, staging) + "\n\n")
+
+	b.WriteString(section("Destinations", width) + "\n")
+	if len(v.Destinations) == 0 {
+		b.WriteString(banner("warn", "No destination yet, so nothing is backed up. Press 2, then a, to add one.", width) + "\n")
+	} else {
+		rows := make([][]string, 0, len(v.Destinations))
+		counted := false
+		for _, d := range v.Destinations {
+			// A census not taken yet is said, never drawn as a zero; an
+			// old one says how old.
+			c := d.Repository.Census
+			backups, stored := "not counted yet", ""
+			if c.MeasuredAt != nil {
+				counted = true
+				backups, stored = fmt.Sprint(c.Snapshots), human.Bytes(c.SizeBytes)
+				if time.Since(*c.MeasuredAt) > 36*time.Hour { // nodestore.StaleAfter
+					stored += ", " + ago(c.MeasuredAt)
+				}
+			}
+			status := d.Status
+			if d.LastCheckError != "" {
+				status += ": " + d.LastCheckError
+			}
+			rows = append(rows, []string{d.Name, backups, stored, status})
+		}
+		b.WriteString(grid(width, -1, []string{"Name", "Backups", "Stored", "Status"}, rows) + "\n")
+		if counted {
+			b.WriteString(" " + sMuted.Render("Stored is the size after deduplication.") + "\n")
+		}
+	}
+
+	b.WriteString("\n" + section("Last run", width) + "\n")
+	if run := v.LastRun; run == nil {
+		b.WriteString(" " + sMuted.Render("Nothing has run yet.") + "\n")
+	} else {
+		failed := sMuted
+		if run.Failed > 0 {
+			failed = sBad
+		}
+		parts := []string{
+			sTitle.Render(run.Policy),
+			sOK.Render(fmt.Sprintf("%d of %d succeeded", run.Succeeded, run.Accounts)),
+			failed.Render(fmt.Sprintf("%d failed", run.Failed)),
+		}
+		if run.Partial > 0 {
+			parts = append(parts, sWarn.Render(fmt.Sprintf("%d partial", run.Partial)))
+		}
+		parts = append(parts, human.Bytes(run.BytesAdded)+" added")
+		if !run.StartedAt.IsZero() && !run.FinishedAt.IsZero() {
+			parts = append(parts, since(run.FinishedAt.Sub(run.StartedAt)))
+		}
+		b.WriteString(clipWrap(" "+strings.Join(parts, sMuted.Render("   ")), width) + "\n")
 	}
 	if len(v.Attention) > 0 {
-		b.WriteString("\n" + sTitle.Render("Needs attention") + "\n")
+		b.WriteString("\n" + section("Needs attention", width) + "\n")
 		for _, a := range v.Attention {
 			mark := sWarn.Render("•")
 			if a.Condition == "never" || a.Condition == "failed" {
@@ -677,7 +729,7 @@ func (m Model) settingsView() string {
 	case v.Update.Error != "":
 		b.WriteString(row("Update", sBad.Render(v.Update.Error)) + "\n")
 	case v.Update.Newer:
-		b.WriteString(row("Update", sWarn.Render(v.Update.Latest+" is published")+sMuted.Render("  press ")+sKey.Render("i")+sMuted.Render(" to install it")) + "\n")
+		b.WriteString(row("Update", sWarn.Render(v.Update.Latest+" is published")+sMuted.Render("  press ")+sHint.Render("i")+sMuted.Render(" to install it")) + "\n")
 	case v.Update.Latest != "":
 		b.WriteString(row("Update", "none: "+v.Update.Latest+" is the newest") + "\n")
 	}

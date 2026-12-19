@@ -5,8 +5,10 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	"github.com/shukiv/gniza/internal/answer"
 )
@@ -533,5 +535,46 @@ func TestTheSchedulesScreenSaysTheRecoveryKeyComesFirst(t *testing.T) {
 	m = press(t, m, "3")
 	if view := m.View(); !strings.Contains(view, "recovery key for Spare disk is still only on this server") {
 		t.Errorf("the screen does not say the recovery key comes first:\n%s", view)
+	}
+}
+
+// TestNoLineIsWiderThanTheTerminal: a line past the edge is cut by the
+// terminal, and what is cut is often the last key, the one that quits.
+// Every screen, and a form, at widths an SSH session has.
+func TestNoLineIsWiderThanTheTerminal(t *testing.T) {
+	for _, width := range []int{80, 100, 140} {
+		for _, keys := range [][]string{{"1"}, {"2"}, {"3"}, {"4"}, {"5"}, {"6"}, {"7"}, {"2", "a"}, {"3", "a"}} {
+			m := fresh(t, fixture())
+			m.width, m.height = width, 30
+			m = press(t, m, keys...)
+			for i, line := range strings.Split(m.View(), "\n") {
+				if w := lipgloss.Width(line); w > width {
+					t.Errorf("width %d, keys %v: line %d is %d wide:\n%s", width, keys, i, w, line)
+				}
+			}
+		}
+	}
+}
+
+// TestADestinationNotYetCountedShowsNoNumber: a census not taken yet is
+// said in words; a zero would read as an empty destination.
+func TestADestinationNotYetCountedShowsNoNumber(t *testing.T) {
+	api := fixture()
+	overview := api.pages["/"].(map[string]any)
+	overview["Destinations"] = []any{
+		map[string]any{"id": "d1", "name": "usb", "Status": "ok", "Repository": map[string]any{"id": "r1"}},
+		map[string]any{"id": "d2", "name": "nas", "Status": "ok", "Repository": map[string]any{"id": "r2",
+			"census": map[string]any{"snapshots": 42, "size_bytes": 3 << 30, "measured_at": time.Now().Add(-time.Hour)}}},
+	}
+	view := fresh(t, api).View()
+	for _, want := range []string{"not counted yet", "42", "3.0 GiB"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("the overview lacks %q:\n%s", want, view)
+		}
+	}
+	for _, line := range strings.Split(view, "\n") {
+		if strings.Contains(line, "usb") && strings.Contains(line, "0 B") {
+			t.Errorf("an uncounted destination is drawn as empty: %q", line)
+		}
 	}
 }

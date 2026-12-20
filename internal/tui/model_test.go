@@ -596,6 +596,19 @@ func TestBackingUpEveryAccountFromTheOverviewAsksFirst(t *testing.T) {
 	}
 }
 
+// TestLOpensTheLogsFromAnyScreen: l is the logs wherever the operator is,
+// and h, its old partner, no longer moves between screens.
+func TestLOpensTheLogsFromAnyScreen(t *testing.T) {
+	for _, from := range []string{"1", "2", "4", "7"} {
+		if m := press(t, fresh(t, fixture()), from, "l"); m.screen != screenLogs {
+			t.Errorf("l from screen %s went to %d, not the logs", from, m.screen)
+		}
+	}
+	if m := press(t, fresh(t, fixture()), "3", "h"); m.screen != screenSchedules {
+		t.Errorf("h moved from the schedules to screen %d", m.screen)
+	}
+}
+
 // TestAThemeThatIsNeitherDarkNorLightIsRefused: a typo in -theme is said
 // before the socket is opened, not taken as a palette.
 func TestAThemeThatIsNeitherDarkNorLightIsRefused(t *testing.T) {

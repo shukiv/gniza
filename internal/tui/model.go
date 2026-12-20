@@ -249,10 +249,12 @@ func (m Model) key(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case "1", "2", "3", "4", "5", "6", "7":
 		return m.show(screen(key[0] - '1'))
-	case "tab", "right", "l":
+	case "tab", "right":
 		return m.show((m.screen + 1) % screenCount)
-	case "shift+tab", "left", "h":
+	case "shift+tab", "left":
 		return m.show((m.screen + screenCount - 1) % screenCount)
+	case "l":
+		return m.show(screenLogs)
 	case "r":
 		m.flash, m.err = nil, ""
 		return m, m.load(m.screen)

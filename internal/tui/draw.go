@@ -146,7 +146,7 @@ func (m Model) keysHelp() []string {
 	case modeReveal:
 		return []string{"n", "I have written it down", "esc", "back"}
 	}
-	return append(m.screenKeys(), "1-7", "screens", "j/k", "move", "r", "reread", "q", "quit")
+	return append(m.screenKeys(), "1-7", "screens", "j/k", "move", "l", "logs", "r", "reread", "q", "quit")
 }
 
 // screenKeys names the keys this screen answers to.

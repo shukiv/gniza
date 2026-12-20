@@ -9,16 +9,24 @@ import (
 )
 
 // Run opens the interface on a socket and holds the terminal until the
-// operator leaves it.
-func Run(socket string) error {
+// operator leaves it. theme is "dark" or "light" to choose the palette,
+// or empty to follow the terminal's background.
+func Run(socket, theme string) error {
+	switch theme {
+	case "dark", "light":
+		lipgloss.SetHasDarkBackground(theme == "dark")
+	case "":
+		// Asked before the program owns the terminal: lipgloss queries
+		// the background colour once, and a query while bubbletea reads
+		// the keys is answered to the wrong reader.
+		_ = lipgloss.HasDarkBackground()
+	default:
+		return fmt.Errorf("theme %q: say dark or light, or leave it out to follow the terminal", theme)
+	}
 	client, err := Dial(socket)
 	if err != nil {
 		return err
 	}
-	// Asked before the program owns the terminal: lipgloss queries the
-	// background colour once, and a query while bubbletea reads the
-	// keys is answered to the wrong reader.
-	_ = lipgloss.HasDarkBackground()
 	program := tea.NewProgram(New(client), tea.WithAltScreen())
 	if _, err := program.Run(); err != nil {
 		return fmt.Errorf("terminal interface: %w", err)

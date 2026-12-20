@@ -152,6 +152,8 @@ func (m Model) keysHelp() []string {
 // screenKeys names the keys this screen answers to.
 func (m Model) screenKeys() []string {
 	switch m.screen {
+	case screenOverview:
+		return []string{"b", "back up every account"}
 	case screenDestinations:
 		return []string{"a", "add", "t", "test", "K", "show recovery key", "n", "noted", "d", "remove"}
 	case screenSchedules:

@@ -3,6 +3,7 @@ package tui
 import (
 	"encoding/json"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -576,5 +577,30 @@ func TestADestinationNotYetCountedShowsNoNumber(t *testing.T) {
 		if strings.Contains(line, "usb") && strings.Contains(line, "0 B") {
 			t.Errorf("an uncounted destination is drawn as empty: %q", line)
 		}
+	}
+}
+
+// TestBackingUpEveryAccountFromTheOverviewAsksFirst: b on the overview
+// is one key away from a run of every account, so it asks, and only a
+// yes posts the schedule the page names.
+func TestBackingUpEveryAccountFromTheOverviewAsksFirst(t *testing.T) {
+	api := fixture()
+	api.pages["/"].(map[string]any)["RunAll"] = map[string]any{"id": "p1", "name": "Nightly"}
+	m := press(t, fresh(t, api), "b")
+	if len(api.posted) != 0 || !strings.Contains(m.View(), `Back up every account now, under "Nightly"?`) {
+		t.Fatalf("b did not ask first: posted %+v\n%s", api.posted, m.View())
+	}
+	press(t, m, "y")
+	if len(api.posted) != 1 || api.posted[0].path != "/schedule/run" || api.posted[0].form.Get("id") != "p1" {
+		t.Fatalf("posted %+v", api.posted)
+	}
+}
+
+// TestAThemeThatIsNeitherDarkNorLightIsRefused: a typo in -theme is said
+// before the socket is opened, not taken as a palette.
+func TestAThemeThatIsNeitherDarkNorLightIsRefused(t *testing.T) {
+	err := Run(filepath.Join(t.TempDir(), "absent.sock"), "blue")
+	if err == nil || !strings.Contains(err.Error(), `theme "blue"`) {
+		t.Fatalf("Run answered %v", err)
 	}
 }

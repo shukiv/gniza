@@ -44,6 +44,9 @@ type dashboardView struct {
 	Accounts     []accountView
 	Destinations []destinationView
 	Policies     []nodestore.Policy
+	// RunAll is the schedule "back up every account" runs under, as on
+	// the accounts page; nil when no enabled one covers them all.
+	RunAll *nodestore.Policy
 
 	Protected      int
 	Stale          int
@@ -260,6 +263,9 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		Accounts:     accounts,
 		Destinations: destinations,
 		Policies:     policies,
+	}
+	if policy, ok := preferredBackupPolicy(policies, "", true); ok {
+		view.RunAll = &policy
 	}
 
 	addCoverage(&view, accounts)

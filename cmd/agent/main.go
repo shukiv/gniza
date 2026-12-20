@@ -76,6 +76,9 @@ type config struct {
 	// tui opens the terminal interface over the admin socket and exits
 	// when it is left. It touches no state of its own.
 	tui bool
+	// tuiTheme is "dark" or "light" for the terminal interface, or empty
+	// to follow the terminal's own background.
+	tuiTheme string
 	// The browser interface: a TCP address behind a password, for a
 	// server with no panel to put the pages behind. See docs/adr/0024.
 	webListen       string
@@ -96,7 +99,7 @@ func main() {
 	if cfg.tui {
 		// Before anything opens the state database, the master key or a
 		// socket: the service holds those, and this is a client of it.
-		if err := tui.Run(cfg.socketPath); err != nil {
+		if err := tui.Run(cfg.socketPath, cfg.tuiTheme); err != nil {
 			fmt.Fprintln(os.Stderr, "gniza:", err)
 			os.Exit(1)
 		}
@@ -260,6 +263,8 @@ func parseFlags() config {
 	flag.BoolVar(&cfg.preflightOnly, "preflight", false, "check local prerequisites and exit")
 	flag.BoolVar(&cfg.tui, "tui", false,
 		"open the terminal interface over the admin socket (-socket) instead of running the service")
+	flag.StringVar(&cfg.tuiTheme, "theme", "",
+		"tui: dark or light palette; empty follows the terminal's background")
 	flag.BoolVar(&cfg.standalone, "standalone", false,
 		"run this server on its own, with local state and the WHM interface, and no controller")
 	// The address comes from the environment by default so the plain

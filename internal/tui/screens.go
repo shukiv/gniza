@@ -51,7 +51,11 @@ type overview struct {
 	StagingFree   uint64
 	SpaceTight    bool
 	Managed       uint64
-	LastRun       *struct {
+	RunAll        *struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	}
+	LastRun *struct {
 		Policy     string
 		StartedAt  time.Time
 		FinishedAt time.Time
@@ -338,6 +342,8 @@ func (m Model) rowCount(which screen) int {
 
 func (m Model) screenKey(key string) (tea.Model, tea.Cmd) {
 	switch m.screen {
+	case screenOverview:
+		return m.overviewKey(key)
 	case screenDestinations:
 		return m.destinationsKey(key)
 	case screenSchedules:
@@ -622,6 +628,25 @@ func (m Model) accountsKey(key string) (tea.Model, tea.Cmd) {
 		m.busy = "Queuing every account…"
 		return m, m.post("/schedule/run", url.Values{"id": {v.RunAll.ID}}, intentAct)
 	}
+	return m, nil
+}
+
+// overviewKey: b backs up every account under the schedule that covers
+// them all, asked first, since from the overview it is one key away.
+func (m Model) overviewKey(key string) (tea.Model, tea.Cmd) {
+	if key != "b" {
+		return m, nil
+	}
+	v := decode[overview](m, screenOverview)
+	if v.RunAll == nil {
+		m.err = "No enabled schedule covers every account, so there is nothing to run them all under. Add one on the Schedules screen."
+		return m, nil
+	}
+	m.confirm = &confirmation{
+		question: fmt.Sprintf("Back up every account now, under %q?", v.RunAll.Name),
+		path:     "/schedule/run", form: url.Values{"id": {v.RunAll.ID}}, intent: intentAct,
+	}
+	m.mode = modeConfirm
 	return m, nil
 }
 

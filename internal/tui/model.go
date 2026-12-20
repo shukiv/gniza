@@ -63,6 +63,9 @@ type Model struct {
 	loaded [screenCount]bool
 	cursor [screenCount]int
 	logTab string
+	// overflow is how many lines the screen ran past the panel on this
+	// draw; a list leaves that many rows out. Set by View, never kept.
+	overflow int
 
 	mode    mode
 	form    *form

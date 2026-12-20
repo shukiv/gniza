@@ -31,6 +31,12 @@ func (m Model) View() string {
 		body = m.revealView()
 	default:
 		body = m.screenView()
+		// A list taller than the panel shows the rows around the cursor
+		// instead, so the tabs and the keys stay on the screen.
+		if over := lipgloss.Height("\n"+body) - bodyHeight; m.height > 0 && over > 0 {
+			m.overflow = over
+			body = m.screenView()
+		}
 	}
 	body = "\n" + body
 	panel := sPanel.Width(max(m.width, 20))
@@ -216,11 +222,14 @@ func (m Model) revealView() string {
 // there is. Columns take their natural width; when that is more than
 // there is, the widest gives way first, so a long path or error shrinks
 // before a name or a status does. Status words are coloured wherever
-// they appear.
-func grid(width int, cursor int, headers []string, rows [][]string) string {
+// they appear. hide is how many lines the page must lose to fit: the
+// rows shown are then the ones around the cursor, with how many more
+// there are above and below.
+func grid(width int, cursor int, headers []string, rows [][]string, hide int) string {
 	if len(rows) == 0 {
 		return ""
 	}
+	from, to := window(len(rows), cursor, hide)
 	const gap = 2
 	widths := make([]int, len(headers))
 	for i, h := range headers {
@@ -267,7 +276,11 @@ func grid(width int, cursor int, headers []string, rows [][]string) string {
 	var b strings.Builder
 	b.WriteString(" " + line(headers, func(_ int, cell string) string { return sHeader.Render(cell) }, space) + "\n")
 	b.WriteString(sBorder.Render(strings.Repeat("─", min(total()+2, width))) + "\n")
-	for i, r := range rows {
+	if from > 0 {
+		b.WriteString(sMuted.Render(fmt.Sprintf(" ↑ %d more", from)) + "\n")
+	}
+	for i := from; i < to; i++ {
+		r := rows[i]
 		selected := i == cursor
 		between := space
 		if selected {
@@ -292,7 +305,25 @@ func grid(width int, cursor int, headers []string, rows [][]string) string {
 		}
 		b.WriteString(text + "\n")
 	}
+	if to < len(rows) {
+		b.WriteString(sMuted.Render(fmt.Sprintf(" ↓ %d more", len(rows)-to)) + "\n")
+	}
 	return strings.TrimRight(b.String(), "\n")
+}
+
+// window is the rows [from, to) of n that show when hide lines must go:
+// as many as are left, never fewer than three, with the cursor in the
+// middle where it can be. Two lines go to saying what is above and below.
+func window(n, cursor, hide int) (from, to int) {
+	if hide <= 0 {
+		return 0, n
+	}
+	shown := max(n-hide-2, 3)
+	if shown >= n {
+		return 0, n
+	}
+	from = min(max(cursor-shown/2, 0), n-shown)
+	return from, from + shown
 }
 
 // indent puts one space before every line.
@@ -377,7 +408,7 @@ func (m Model) overviewView() string {
 			}
 			rows = append(rows, []string{d.Name, backups, stored, status})
 		}
-		b.WriteString(grid(width, -1, []string{"Name", "Backups", "Stored", "Status"}, rows) + "\n")
+		b.WriteString(grid(width, -1, []string{"Name", "Backups", "Stored", "Status"}, rows, m.overflow) + "\n")
 		if counted {
 			b.WriteString(" " + sMuted.Render("Stored is the size after deduplication.") + "\n")
 		}
@@ -446,7 +477,7 @@ func (m Model) destinationsView() string {
 		rows = append(rows, []string{d.Name, d.Type, key, space, d.Endpoint, status})
 	}
 	out := grid(width, m.cursor[screenDestinations],
-		[]string{"Name", "Type", "Recovery key", "Space", "Where", "Status"}, rows)
+		[]string{"Name", "Type", "Recovery key", "Space", "Where", "Status"}, rows, m.overflow)
 	if len(v.Unnoted) > 0 {
 		out += "\n\n" + banner("bad", fmt.Sprintf(
 			"The recovery key for %s exists nowhere but this server. Press K to read it, then n once it is written down.",
@@ -502,7 +533,7 @@ func (m Model) schedulesView() string {
 		rows = append(rows, []string{p.Name, state, p.ScheduleCron, next, covers, keeps, strings.Join(to, ", ")})
 	}
 	return recoveryFirst + grid(width, m.cursor[screenSchedules],
-		[]string{"Name", "On", "When (cron)", "Next", "Covers", "Keep d/w/m", "Writes to"}, rows)
+		[]string{"Name", "On", "When (cron)", "Next", "Covers", "Keep d/w/m", "Writes to"}, rows, m.overflow)
 }
 
 // --- accounts ---
@@ -556,7 +587,7 @@ func (m Model) accountsView() string {
 	if v.Choose != nil {
 		header = []string{"Source", "What", "State", "Last backup", "Size", "Record", "Why"}
 	}
-	out := sMuted.Render(summary) + "\n\n" + grid(width, m.cursor[screenAccounts], header, rows)
+	out := sMuted.Render(summary) + "\n\n" + grid(width, m.cursor[screenAccounts], header, rows, m.overflow)
 	for _, warning := range v.Warnings {
 		out += "\n" + banner("warn", warning, width)
 	}
@@ -644,9 +675,9 @@ func (m Model) logsView() string {
 			rows = append(rows, []string{when(started), j.Account, j.Status, human.Bytes(added), took, strings.Join(to, ", "), problem})
 		}
 		return out + grid(width, m.cursor[screenLogs],
-			[]string{"Started", "Account", "Status", "Added", "Took", "To", "Problem"}, rows)
+			[]string{"Started", "Account", "Status", "Added", "Took", "To", "Problem"}, rows, m.overflow)
 	case "restores":
-		return out + restoreTable(width, m.cursor[screenLogs], v.Restores)
+		return out + restoreTable(width, m.cursor[screenLogs], v.Restores, m.overflow)
 	case "lifecycle":
 		if len(v.Lifecycle) == 0 {
 			return out + empty(width, "No account has been created, changed or removed since Gniza was installed.", "", "")
@@ -659,7 +690,7 @@ func (m Model) logsView() string {
 			}
 			rows = append(rows, []string{when(&e.At), e.Event, e.Account, ok, e.Detail})
 		}
-		return out + grid(width, m.cursor[screenLogs], []string{"At", "Event", "Account", "Result", "Detail"}, rows)
+		return out + grid(width, m.cursor[screenLogs], []string{"At", "Event", "Account", "Result", "Detail"}, rows, m.overflow)
 	case "service":
 		if v.Service.Error != "" {
 			return out + banner("warn", v.Service.Error, width)
@@ -684,7 +715,7 @@ func (m Model) logsView() string {
 	return out
 }
 
-func restoreTable(width, cursor int, restores []restoreRow) string {
+func restoreTable(width, cursor int, restores []restoreRow, hide int) string {
 	if len(restores) == 0 {
 		return empty(width, "No restore has been asked for yet.", "", "")
 	}
@@ -703,7 +734,7 @@ func restoreTable(width, cursor int, restores []restoreRow) string {
 		}
 		rows = append(rows, []string{when(&r.QueuedAt), r.Account, what, r.Status, human.Bytes(r.BytesRestored), where})
 	}
-	return grid(width, cursor, []string{"Asked", "Account", "What", "Status", "Size", "Where / problem"}, rows)
+	return grid(width, cursor, []string{"Asked", "Account", "What", "Status", "Size", "Where / problem"}, rows, hide)
 }
 
 // --- restore ---
@@ -711,7 +742,7 @@ func restoreTable(width, cursor int, restores []restoreRow) string {
 func (m Model) restoreView() string {
 	v := decode[restorePage](m, screenRestore)
 	width := m.innerWidth()
-	out := restoreTable(width, m.cursor[screenRestore], v.Restores)
+	out := restoreTable(width, m.cursor[screenRestore], v.Restores, m.overflow)
 	return out + "\n\n" + sMuted.Render(clipWrap(
 		"Asking for a restore from the terminal is not written yet. Until it is, the restore "+
 			"forms are posted with curl as docs/guide/plain-server.md shows; what they do shows here.", width))

@@ -2,8 +2,10 @@ package tui
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -555,6 +557,38 @@ func TestNoLineIsWiderThanTheTerminal(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestALongListScrollsWithTheCursor: 54 accounts on a 30-line terminal
+// pushed the tabs off the top, and j moved a cursor no one could see.
+// The page fits, and the rows shown follow the cursor.
+func TestALongListScrollsWithTheCursor(t *testing.T) {
+	api := fixture()
+	accounts := []any{}
+	for i := range 54 {
+		accounts = append(accounts, map[string]any{"User": fmt.Sprintf("user%02d", i), "Condition": "protected"})
+	}
+	api.pages["/accounts"] = map[string]any{"Accounts": accounts}
+	m := fresh(t, api)
+	m.width, m.height = 100, 30
+	m = press(t, m, "4")
+	fits := func(view string, shown, hidden, more string) {
+		t.Helper()
+		if h := lipgloss.Height(view); h > m.height {
+			t.Errorf("the page is %d lines on a terminal of %d:\n%s", h, m.height, view)
+		}
+		for _, want := range []string{"Accounts", shown, more} {
+			if !strings.Contains(view, want) {
+				t.Errorf("the page lacks %q:\n%s", want, view)
+			}
+		}
+		if strings.Contains(view, hidden) {
+			t.Errorf("the page shows %q, which should be out of the window:\n%s", hidden, view)
+		}
+	}
+	fits(m.View(), "user00", "user53", "↓")
+	m = press(t, m, slices.Repeat([]string{"j"}, 53)...)
+	fits(m.View(), "user53", "user00", "↑")
 }
 
 // TestADestinationNotYetCountedShowsNoNumber: a census not taken yet is

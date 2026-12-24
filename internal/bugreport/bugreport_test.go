@@ -21,6 +21,12 @@ func TestNothingSecretSurvivesRedaction(t *testing.T) {
 		`sftp://backups:s3cr3t@vault.example.com/srv`,
 		`token: ghp_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb`,
 		"-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaA\n-----END OPENSSH PRIVATE KEY-----",
+		`Authorization: Bearer dG9rZW4xMjM0NTY=`,
+		`password: c2VjcmV0cGFzcw==`,
+		`rest:https://user:pa=ss@host/repo`,
+		`repo_password=hunter3 secret_key=hunter4 api_key: hunter5 passphrase: hunter6`,
+		`{"password":"hunter7"} password="correct staple battery"`,
+		`Post "https://api.telegram.org/bot123456789:AAHsecretBotTokenValue_xyz/sendMessage": dial tcp: timeout`,
 		`msg="backup finished" account=c1 status=success`,
 	}, "\n")
 
@@ -28,6 +34,8 @@ func TestNothingSecretSurvivesRedaction(t *testing.T) {
 	for _, leaked := range []string{
 		"hunter2", "correct-horse-battery", "ghs_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 		"s3cr3t", "ghp_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "b3BlbnNzaA",
+		"dG9rZW4xMjM0NTY", "c2VjcmV0cGFzcw", "pa=ss", "hunter3", "hunter4", "hunter5",
+		"hunter6", "hunter7", "staple", "AAHsecretBotTokenValue_xyz",
 	} {
 		if strings.Contains(safe, leaked) {
 			t.Errorf("%q survived redaction:\n%s", leaked, safe)

@@ -78,6 +78,32 @@ func TestApplyingADatabaseLoadsOnlyWhatWasAskedFor(t *testing.T) {
 	}
 }
 
+// TestADatabaseAskedForTwiceLoadsEachDumpIntoItsOwn: the dumps are paired
+// with the names by position. A repeated name once loaded c1_wp's dump into
+// c1_shop and then read past the end of the dumps, which ended the service.
+func TestADatabaseAskedForTwiceLoadsEachDumpIntoItsOwn(t *testing.T) {
+	out := restoredTree(t)
+	fake := &cpanel.Fake{Databases: map[string][]string{"c1": {"c1_shop", "c1_wp"}}}
+	agent := quietAgent(fake)
+
+	if _, _, err := agent.applyItems(context.Background(), agent.log,
+		protocol.RestoreAssignment{
+			CPanelUser: "c1",
+			ItemKind:   string(granular.KindDatabase),
+			ItemNames:  []string{"c1_shop", "c1_shop", "c1_wp"},
+		}, out); err != nil {
+		t.Fatalf("applyItems: %v", err)
+	}
+	if len(fake.LoadedDatabases) != 2 {
+		t.Fatalf("loaded %d databases, want 2: %+v", len(fake.LoadedDatabases), fake.LoadedDatabases)
+	}
+	for _, loaded := range fake.LoadedDatabases {
+		if filepath.Base(loaded.DumpPath) != loaded.Database+".sql" {
+			t.Errorf("the dump %s was loaded into %s", filepath.Base(loaded.DumpPath), loaded.Database)
+		}
+	}
+}
+
 // A database the account does not own is refused by the provider. The name
 // comes out of a backup, and a name can have changed hands since it was
 // taken.

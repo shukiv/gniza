@@ -252,10 +252,22 @@ func planSplit(req PlanRequest) (Payload, error) {
 	}
 	if len(req.Databases) > 0 && !req.SkipDatabases {
 		databaseDir := filepath.Join(req.StagingDir, "databases")
-		payload.Parts = append(payload.Parts, Part{Kind: PartDatabase, Path: databaseDir})
 		payload.DumpPaths = make(map[string]string, len(req.Databases))
 		for _, db := range req.Databases {
+			// The account chooses its database names, and root writes a
+			// file named after each: "x/../../etc/cron.d/x" is a legal
+			// name to MySQL and would be a file outside staging here.
+			if !usableFileName(db) {
+				payload.Missing = append(payload.Missing, Omission{
+					What: fmt.Sprintf("database %q", db),
+					Why:  "its name cannot be used as a file name, so it was not dumped",
+				})
+				continue
+			}
 			payload.DumpPaths[db] = filepath.Join(databaseDir, db+".sql")
+		}
+		if len(payload.DumpPaths) > 0 {
+			payload.Parts = append(payload.Parts, Part{Kind: PartDatabase, Path: databaseDir})
 		}
 	}
 	if req.Caps.SkipHomedirFlag == "" {
@@ -347,4 +359,12 @@ func CommandArgs(account, stagingDir string, mode Mode, caps Capabilities, skipE
 		target = filepath.Join(stagingDir, "metadata")
 	}
 	return append(args, account, target)
+}
+
+// usableFileName says whether a name the account chose can be one file in
+// a directory root writes to: not empty, not a path, not "." or "..", and
+// not something mysqldump would read as an option.
+func usableFileName(name string) bool {
+	return name != "" && name != "." && name != ".." &&
+		!strings.ContainsAny(name, "/\x00") && !strings.HasPrefix(name, "-")
 }

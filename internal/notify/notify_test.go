@@ -167,3 +167,23 @@ func TestMissingNamesWhatIsNotFilledIn(t *testing.T) {
 		t.Errorf("a complete channel reported %v missing", got)
 	}
 }
+
+// TestAFailedSendDoesNotCarryTheToken: Telegram's token is in the URL, and
+// the error of a send that never reached it is logged and kept on the
+// channel, where a bug report picks it up.
+func TestAFailedSendDoesNotCarryTheToken(t *testing.T) {
+	server := httptest.NewServer(http.NotFoundHandler())
+	server.Close() // nothing listens there now
+
+	channel := Channel{Kind: KindTelegram,
+		Config:  map[string]string{"api": server.URL, "chat_id": "-100123"},
+		Secrets: map[string]string{"token": "12345:SECRETtoken"},
+	}
+	err := Send(context.Background(), channel, testMessage())
+	if err == nil {
+		t.Fatal("a send to a closed server succeeded")
+	}
+	if strings.Contains(err.Error(), "SECRETtoken") {
+		t.Errorf("the error carries the token: %v", err)
+	}
+}

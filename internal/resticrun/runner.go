@@ -90,7 +90,24 @@ func (r *Runner) Backup(ctx context.Context, repo Repository, spec BackupSpec) (
 	if err != nil {
 		return BackupResult{}, err
 	}
-	result, err := r.run(ctx, repo, args, secondary{}, progressReader(spec.OnProgress))
+	// The summary is the last line restic prints, and the output kept is
+	// capped: a long run's status lines filled the cap, and a backup that
+	// had written its snapshot was reported failed for want of a summary.
+	// So the summary line is kept from the stream as it goes past.
+	var summaryLine []byte
+	onProgress := progressReader(spec.OnProgress)
+	onLine := func(line []byte) {
+		if bytes.Contains(line, []byte(`"summary"`)) {
+			summaryLine = append(summaryLine[:0], line...)
+		}
+		if onProgress != nil {
+			onProgress(line)
+		}
+	}
+	result, err := r.run(ctx, repo, args, secondary{}, onLine)
+	if summaryLine != nil {
+		result.Stdout = summaryLine
+	}
 	if err != nil {
 		return BackupResult{}, err
 	}

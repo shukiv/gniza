@@ -24,21 +24,25 @@ func TestRestoreArgs(t *testing.T) {
 	assertArgs(t, subpath, []string{
 		"restore", snapshotID + ":/home/customer1",
 		"--target", "/restore/work/homedir", "--json",
-		"--exclude-xattr", "security.selinux",
+		"--exclude-xattr", "security.selinux", "--sparse",
 	})
 
 	include, err := RestoreArgs(RestoreSpec{
 		SnapshotID: snapshotID,
 		Target:     "/root/recovered",
-		Include:    []string{"/home/customer1/public_html/index.php"},
+		Include:    []string{"/home/customer1/public_html/index.php", "/home/customer1/*", "/home/customer1/[a].txt"},
 	})
 	if err != nil {
 		t.Fatalf("RestoreArgs: %v", err)
 	}
+	// An include is a path: "*" named by a customer is a file called "*",
+	// not the whole home it once restored.
 	assertArgs(t, include, []string{
 		"restore", snapshotID, "--target", "/root/recovered", "--json",
-		"--exclude-xattr", "security.selinux",
+		"--exclude-xattr", "security.selinux", "--sparse",
 		"--include", "/home/customer1/public_html/index.php",
+		"--include", `/home/customer1/\*`,
+		"--include", `/home/customer1/\[a\].txt`,
 	})
 }
 

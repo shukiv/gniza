@@ -156,7 +156,7 @@ func validCapabilityRequest(method, target string) bool {
 	}
 	switch method {
 	case http.MethodGet:
-		return u.Path == "/" || u.Path == "/browse" || u.Path == "/download"
+		return u.Path == "/" || u.Path == "/browse" || u.Path == "/download" || u.Path == "/logs"
 	case http.MethodPost:
 		return u.Path == "/restore"
 	default:

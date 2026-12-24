@@ -104,16 +104,29 @@ func (r Report) Markdown() string {
 // secrets are the shapes a credential takes in a log line. Each keeps its
 // name and loses its value: "password=hunter2" says more than "[redacted]"
 // alone, and the name is what makes the line still readable.
-var secrets = []*regexp.Regexp{
-	regexp.MustCompile(`(?i)\b(pass(word|_hash)?|secret|token|key|credential[s]?|auth)\s*[:=]\s*\S+`),
-	regexp.MustCompile(`(?i)\b(AWS_SECRET_ACCESS_KEY|RESTIC_PASSWORD|B2_ACCOUNT_KEY)\S*\s*[:=]?\s*\S+`),
-	// A bearer token or an https URL carrying a user and password.
-	regexp.MustCompile(`(?i)\bBearer\s+\S+`),
-	regexp.MustCompile(`(?i)\b[a-z0-9+.-]+://[^/\s:@]+:[^/\s@]+@`),
+//
+// What is kept is what the pattern captured as ${name}. It used to be
+// guessed by cutting the match at its first "=" or ":", which kept a
+// base64 secret whole ("Bearer abc=" became "Bearer abc=[removed]").
+var secrets = []struct {
+	pattern *regexp.Regexp
+	keep    string
+}{
+	// A bearer token, before the key=value shape takes "Bearer" for the
+	// value and leaves the token after it.
+	{regexp.MustCompile(`(?i)\b(?P<name>Bearer\s+)\S+`), "${name}[removed]"},
+	{regexp.MustCompile(`(?i)\b(?P<name>(?:AWS_SECRET_ACCESS_KEY|RESTIC_PASSWORD|B2_ACCOUNT_KEY)\S*?\s*[:=]?\s*)\S+`), "${name}[removed]"},
+	// Any key naming a secret, inside a longer name too (repo_password,
+	// api_key, passphrase), with a quoted value taken whole.
+	{regexp.MustCompile(`(?i)(?P<name>[\w-]*(?:pass(?:word|phrase|_hash)?|secret|token|key|credentials?|auth)[\w-]*"?\s*[:=]\s*)(?:"[^"]*"|\S+)`), "${name}[removed]"},
+	// A URL carrying a user and password.
+	{regexp.MustCompile(`(?i)\b(?P<name>[a-z0-9+.-]+://[^/\s:@]+:)[^/\s@]+@`), "${name}[removed]@"},
+	// Telegram's bot token is part of the URL path.
+	{regexp.MustCompile(`(?P<name>/bot)\d+:[A-Za-z0-9_-]+`), "${name}[removed]"},
 	// GitHub's own token shapes, in case one is pasted into a log line.
-	regexp.MustCompile(`\bgh[pousr]_[A-Za-z0-9]{16,}`),
+	{regexp.MustCompile(`\bgh[pousr]_[A-Za-z0-9]{16,}`), "[removed]"},
 	// Anything that looks like a private key block.
-	regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----`),
+	{regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----`), "[removed]"},
 }
 
 // Redact removes what must not travel, keeping enough shape that the line
@@ -123,17 +136,8 @@ var secrets = []*regexp.Regexp{
 // no credentials by construction, and this is the second line of defence
 // for the one section that is not built but copied -- the service log.
 func Redact(text string) string {
-	for _, pattern := range secrets {
-		text = pattern.ReplaceAllStringFunc(text, func(match string) string {
-			if name, _, found := strings.Cut(match, "="); found {
-				return name + "=[removed]"
-			}
-			if name, _, found := strings.Cut(match, ":"); found &&
-				!strings.Contains(name, "://") {
-				return name + ": [removed]"
-			}
-			return "[removed]"
-		})
+	for _, secret := range secrets {
+		text = secret.pattern.ReplaceAllString(text, secret.keep)
 	}
 	return text
 }

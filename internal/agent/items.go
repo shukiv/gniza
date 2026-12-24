@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -372,6 +373,12 @@ func (a *Agent) applyItems(ctx context.Context, log *slog.Logger,
 			wantHomedir = true
 		}
 	}
+
+	// A name asked for twice is one database. The dumps below are paired
+	// with these names by position, so a repeat here loaded one database's
+	// dump into another and then read past the end of the dumps.
+	slices.Sort(databaseNames)
+	databaseNames = slices.Compact(databaseNames)
 
 	databases := filepath.Join(out, "databases")
 	homedir := filepath.Join(out, "homedir")

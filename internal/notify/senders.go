@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
@@ -150,6 +151,12 @@ func (h *Webhook) Send(ctx context.Context, channel Channel, message Message) er
 func doNotify(request *http.Request, what string) error {
 	response, err := httpClient.Do(request)
 	if err != nil {
+		// The address can be the secret: Telegram's token is in its path,
+		// and a webhook's whole URL is the credential. *url.Error prints
+		// it, and this message is logged and kept as the channel's error.
+		if urlErr, ok := errors.AsType[*url.Error](err); ok {
+			err = urlErr.Err
+		}
 		return fmt.Errorf("notify: %s: %w", what, err)
 	}
 	defer response.Body.Close()

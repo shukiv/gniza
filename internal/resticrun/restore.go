@@ -269,10 +269,17 @@ func RestoreArgs(spec RestoreSpec) ([]string, error) {
 	// that was 24 accounts in 54. A file restored without one takes the
 	// label of where it lands, and the panel's own restore labels what
 	// it puts into a home.
+	//
+	// --sparse writes a file's holes as holes. Without it a 500 GiB sparse
+	// file an account made for nothing against its quota came back as
+	// 500 GiB of zeros in staging.
 	args := []string{"restore", target, "--target", spec.Target, "--json",
-		"--exclude-xattr", "security.selinux"}
-	for _, pattern := range spec.Include {
-		args = append(args, "--include", pattern)
+		"--exclude-xattr", "security.selinux", "--sparse"}
+	for _, path := range spec.Include {
+		// Includes are paths, never patterns: a customer naming "*" was
+		// sized as one missing file by "restic ls" and then restored the
+		// whole home through --include.
+		args = append(args, "--include", literalPattern(path))
 	}
 	for _, pattern := range spec.Exclude {
 		args = append(args, "--exclude", pattern)
@@ -461,4 +468,17 @@ func (r *Runner) Dump(ctx context.Context, repo Repository, snapshotID, path str
 		return err
 	}
 	return classifyExit(result.ExitCode, result.Stderr, false)
+}
+
+// literalPattern escapes what restic's --include reads as a pattern, so a
+// path matches itself and nothing else.
+func literalPattern(path string) string {
+	var b strings.Builder
+	for _, char := range path {
+		if strings.ContainsRune(`*?[]\`, char) {
+			b.WriteByte('\\')
+		}
+		b.WriteRune(char)
+	}
+	return b.String()
 }

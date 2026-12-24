@@ -305,3 +305,17 @@ func testSessionAuth(t *testing.T, now time.Time, body string) *accountSessionAu
 	auth.teamAdmin = func(context.Context, string, string) (bool, error) { return false, nil }
 	return auth
 }
+
+// TestEveryCustomerPageCanBeOpenedThroughCPanel: a page the customer's
+// tabs link to but the capability check does not list answers 403 on
+// cPanel, and the Logs tab did exactly that.
+func TestEveryCustomerPageCanBeOpenedThroughCPanel(t *testing.T) {
+	for _, target := range []string{"/", "/browse?repository=r1", "/download?id=x", "/logs"} {
+		if !validCapabilityRequest(http.MethodGet, target) {
+			t.Errorf("GET %s is refused a capability", target)
+		}
+	}
+	if validCapabilityRequest(http.MethodGet, "/settings") {
+		t.Error("an operator page is given a customer capability")
+	}
+}

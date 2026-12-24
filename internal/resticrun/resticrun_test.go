@@ -574,3 +574,45 @@ func TestACancelledRunDoesNotWaitOnAGrandchild(t *testing.T) {
 		t.Fatal("Exec did not return after the context was cancelled")
 	}
 }
+
+// streamingExec hands its lines to OnLine as restic's would arrive, and
+// keeps only what fits under the cap, as OSExec does.
+type streamingExec struct {
+	lines []string
+	keep  int
+}
+
+func (s *streamingExec) Exec(_ context.Context, cmd Command) (CommandResult, error) {
+	var kept []byte
+	for _, line := range s.lines {
+		if cmd.OnLine != nil {
+			cmd.OnLine([]byte(line))
+		}
+		if len(kept)+len(line)+1 <= s.keep {
+			kept = append(kept, line+"\n"...)
+		}
+	}
+	return CommandResult{Stdout: kept, Truncated: true}, nil
+}
+
+// TestABackupWhoseOutputPassedTheCapStillHasItsSummary: the summary is the
+// last line, and on a long run the status lines before it filled the
+// captured output, so a backup that had written its snapshot failed.
+func TestABackupWhoseOutputPassedTheCapStillHasItsSummary(t *testing.T) {
+	status := `{"message_type":"status","percent_done":0.5,"current_files":["/home/c1/a"]}`
+	lines := make([]string, 0, 1001)
+	for range 1000 {
+		lines = append(lines, status)
+	}
+	lines = append(lines, `{"message_type":"summary","snapshot_id":"40dc15203b1cf9","total_files_processed":3}`)
+	runner := New(Config{Binary: "/usr/bin/restic"}, &streamingExec{lines: lines, keep: 4096})
+
+	repo := Repository{Dest: &destination.Local{Root: "/srv"}, Path: "repo", Password: "x"}
+	result, err := runner.Backup(context.Background(), repo, BackupSpec{Paths: []string{"/stage"}})
+	if err != nil {
+		t.Fatalf("Backup: %v", err)
+	}
+	if result.Summary.SnapshotID != "40dc15203b1cf9" {
+		t.Errorf("SnapshotID = %q", result.Summary.SnapshotID)
+	}
+}

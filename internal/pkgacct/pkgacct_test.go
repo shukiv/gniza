@@ -84,6 +84,35 @@ func TestPlanSplit(t *testing.T) {
 	}
 }
 
+// TestADatabaseNamedLikeAPathIsNotDumped: MySQL takes a quoted name with
+// slashes in it, and root writes a dump named after it. It is left out,
+// and said, rather than written outside staging.
+func TestADatabaseNamedLikeAPathIsNotDumped(t *testing.T) {
+	staging := "/var/gniza/staging/job-42"
+	payload, err := Plan(PlanRequest{
+		Account:    "customer1",
+		HomeDir:    "/home/customer1",
+		Databases:  []string{"customer1_wp", "customer1_x/../../../../etc/cron.d/zz", "..", "-x"},
+		StagingDir: staging,
+		Mode:       ModeSplit,
+		Caps:       ProbeCapabilities(helpModern),
+	})
+	if err != nil {
+		t.Fatalf("Plan: %v", err)
+	}
+	if len(payload.DumpPaths) != 1 || payload.DumpPaths["customer1_wp"] == "" {
+		t.Fatalf("dump paths = %v, want only customer1_wp", payload.DumpPaths)
+	}
+	for _, path := range payload.DumpPaths {
+		if !strings.HasPrefix(path, staging+"/databases/") {
+			t.Errorf("a dump is written outside staging: %s", path)
+		}
+	}
+	if len(payload.Missing) != 3 {
+		t.Errorf("missing = %v, want the three refused names", payload.Missing)
+	}
+}
+
 func TestPlanSplitPathsAreStableAcrossDatabaseChanges(t *testing.T) {
 	plan := func(databases ...string) []string {
 		t.Helper()

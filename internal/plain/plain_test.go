@@ -1013,3 +1013,50 @@ func TestTheAccountsAreKeptBesideTheDumps(t *testing.T) {
 		t.Errorf("a privilege with a statement in it = %v", err)
 	}
 }
+
+// TestAPutBackDoesNotFollowALinkOutOfTheSource: a restore is asked for
+// right after a site was broken into, and whoever did it could point a
+// directory or a file of the live site at /etc. What the backup holds goes
+// back inside the source, and the links standing in its way are replaced.
+func TestAPutBackDoesNotFollowALinkOutOfTheSource(t *testing.T) {
+	www := t.TempDir()
+	home := site(t, www, "shop")
+	outside := t.TempDir()
+	os.WriteFile(filepath.Join(outside, "passwd"), []byte("root:x:0:0"), 0o644)
+	os.RemoveAll(filepath.Join(home, "public"))
+	if err := os.Symlink(outside, filepath.Join(home, "public")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(outside, "passwd"), filepath.Join(home, "config.php")); err != nil {
+		t.Fatal(err)
+	}
+
+	from := t.TempDir()
+	os.MkdirAll(filepath.Join(from, "public"), 0o755)
+	os.WriteFile(filepath.Join(from, "public", "index.php"), []byte("<?php echo 'restored';"), 0o644)
+	os.WriteFile(filepath.Join(from, "config.php"), []byte("<?php $db = 1;"), 0o600)
+
+	provider := &plain.Provider{Roots: []string{www}, Catalog: newCatalog(), PostgresUser: "-"}
+	chosen(t, provider, panel.Source{Name: "shop", Path: home})
+	if err := provider.PutHomeDir(context.Background(), "shop", from); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(outside, "index.php")); err == nil {
+		t.Error("the restore wrote through a link to outside the source")
+	}
+	if body, _ := os.ReadFile(filepath.Join(outside, "passwd")); string(body) != "root:x:0:0" {
+		t.Errorf("a file outside the source was overwritten: %q", body)
+	}
+	for _, name := range []string{"public", "config.php"} {
+		info, err := os.Lstat(filepath.Join(home, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			t.Errorf("%s is still the planted link", name)
+		}
+	}
+	if body, _ := os.ReadFile(filepath.Join(home, "public", "index.php")); string(body) != "<?php echo 'restored';" {
+		t.Errorf("index.php = %q", body)
+	}
+}

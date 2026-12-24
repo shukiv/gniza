@@ -23,6 +23,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log/slog"
 	"os"
@@ -590,6 +591,17 @@ func (p *Provider) PutHomeDir(ctx context.Context, user, from string) error {
 	if source.Path == "" {
 		return fmt.Errorf("plain: %s has no directory; it is a source of databases only", user)
 	}
+	// Every write goes through a root opened on the source's directory. A
+	// link in the live tree -- uploads/ pointed at /etc/profile.d by
+	// whoever broke into the site, which is when a restore is asked for --
+	// cannot carry root's writes outside it. A link standing where the
+	// backup holds a file or a directory is replaced by what the backup
+	// holds, as any other file there is.
+	root, err := os.OpenRoot(source.Path)
+	if err != nil {
+		return fmt.Errorf("plain: open %s: %w", source.Path, err)
+	}
+	defer root.Close()
 	return filepath.Walk(from, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
@@ -598,28 +610,79 @@ func (p *Provider) PutHomeDir(ctx context.Context, user, from string) error {
 		if err != nil {
 			return err
 		}
-		into := filepath.Join(source.Path, rel)
 		switch {
+		case rel == ".":
+			return root.Chmod(".", info.Mode().Perm())
 		case info.IsDir():
-			if err := os.MkdirAll(into, info.Mode().Perm()); err != nil {
-				return err
-			}
-			return os.Chmod(into, info.Mode().Perm())
+			err = putDir(root, rel, info.Mode().Perm())
 		case info.Mode()&os.ModeSymlink != 0:
-			link, err := os.Readlink(path)
-			if err != nil {
-				return err
+			var link string
+			if link, err = os.Readlink(path); err == nil {
+				if err = clearWay(root, rel); err == nil {
+					err = root.Symlink(link, rel)
+				}
 			}
-			_ = os.Remove(into)
-			return os.Symlink(link, into)
 		case !info.Mode().IsRegular():
 			return nil
+		default:
+			err = putFile(root, rel, path, info.Mode().Perm())
 		}
-		if err := copyFile(path, into, info.Mode().Perm()); err != nil {
+		if err != nil {
+			return fmt.Errorf("plain: put back %s: %w", rel, err)
+		}
+		return chownLike(root, rel, info)
+	})
+}
+
+// putDir makes rel a directory with this mode, replacing whatever that is
+// not a directory stands there.
+func putDir(root *os.Root, rel string, mode os.FileMode) error {
+	if existing, err := root.Lstat(rel); err == nil && !existing.IsDir() {
+		if err := root.Remove(rel); err != nil {
 			return err
 		}
-		return chownLike(into, info)
-	})
+	}
+	if err := root.Mkdir(rel, mode); err != nil && !errors.Is(err, fs.ErrExist) {
+		return err
+	}
+	return root.Chmod(rel, mode)
+}
+
+// clearWay removes a link or a file standing at rel. A directory is left:
+// it is not removed to make room for one file.
+func clearWay(root *os.Root, rel string) error {
+	existing, err := root.Lstat(rel)
+	if err != nil || existing.IsDir() {
+		return nil
+	}
+	return root.Remove(rel)
+}
+
+// putFile copies a restored file to rel, streamed: a site's files can be
+// larger than this process should hold at once.
+func putFile(root *os.Root, rel, from string, mode os.FileMode) error {
+	if existing, err := root.Lstat(rel); err == nil && existing.Mode()&os.ModeSymlink != 0 {
+		if err := root.Remove(rel); err != nil {
+			return err
+		}
+	}
+	in, err := os.Open(from)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := root.OpenFile(rel, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		_ = out.Close()
+		return err
+	}
+	if err := out.Close(); err != nil {
+		return err
+	}
+	return root.Chmod(rel, mode)
 }
 
 // databaseOf says which client a database of a source belongs to, and

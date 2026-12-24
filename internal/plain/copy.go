@@ -60,13 +60,14 @@ func copyFile(source, target string, mode os.FileMode) error {
 	return os.Chmod(target, mode)
 }
 
-// chownLike gives target the owner the restored file had, when this
-// process may: the files of a site are the web server's or a deploy
-// user's, and a restore that hands them all to root breaks the site.
-func chownLike(target string, info os.FileInfo) error {
+// chownLike gives rel the owner the restored entry had, when this process
+// may: the files of a site are the web server's or a deploy user's, and a
+// restore that hands them -- or the directories they are written into --
+// to root breaks the site.
+func chownLike(root *os.Root, rel string, info os.FileInfo) error {
 	stat, ok := info.Sys().(*syscall.Stat_t)
 	if !ok || os.Geteuid() != 0 {
 		return nil
 	}
-	return os.Lchown(target, int(stat.Uid), int(stat.Gid))
+	return root.Lchown(rel, int(stat.Uid), int(stat.Gid))
 }

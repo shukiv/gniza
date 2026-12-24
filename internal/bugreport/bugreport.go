@@ -120,16 +120,6 @@ var secrets = []struct {
 	// takes "Bearer" for the value and leaves the token after it.
 	{regexp.MustCompile(`(?i)\b(?P<name>(?:Bearer|Basic)\s+)\S+`), "${name}[removed]"},
 	{regexp.MustCompile(`(?i)\b(?P<name>(?:AWS_SECRET_ACCESS_KEY|RESTIC_PASSWORD|B2_ACCOUNT_KEY)\S*?\s*[:=]?\s*)\S+`), "${name}[removed]"},
-	// Any key naming a secret, with a quoted value taken whole. A long
-	// word counts anywhere in a name (PGPASSWORD, accessToken,
-	// clientSecret); a short one only alone or joined by _ or -
-	// (repo_pass, x-api-key), since "passed:", "domainkey=" and "author="
-	// are words of their own. The quotes may come escaped: slog quotes a
-	// value that holds JSON or a quoted pair, and \"password\":\"x\"
-	// is what the journal then has. Whatever follows a quoted value up to
-	// the next space goes with it, so a quote inside the secret cannot
-	// end the match early and leave the rest of it behind.
-	{regexp.MustCompile(`(?i)\b(?P<name>(?:[\w-]*(?:password|passwd|passphrase|secret|token|credentials?|apikey|accesskey|privatekey)[\w-]*|(?:[\w-]*[_-])?(?:pass(?:_hash)?|key|auth(?:orization)?)(?:[_-][\w-]*)?)\\*["']?\s*[:=]\s*)(?:\\+".*?\\+"|"(?:\\.|[^"\\])*"|'[^']*')?\S*`), "${name}[removed]"},
 	// A URL carrying a user and password.
 	{regexp.MustCompile(`(?i)\b(?P<name>[a-z0-9+.-]+://[^/\s:@]+:)[^/\s@]+@`), "${name}[removed]@"},
 	// Telegram's bot token is part of the URL path.
@@ -148,7 +138,67 @@ func Redact(text string) string {
 	for _, secret := range secrets {
 		text = secret.pattern.ReplaceAllString(text, secret.keep)
 	}
-	return text
+	return redactKeyed(text)
+}
+
+// keyed is a key naming a secret and what separates it from its value. A
+// long word counts anywhere in a name (PGPASSWORD, accessToken,
+// clientSecret); a short one only alone or joined by _ or - (repo_pass,
+// x-api-key), since "passed:", "domainkey=" and "author=" are words of
+// their own. The key's quotes may come escaped: slog quotes a value that
+// holds JSON, and \"password\":\"x\" is what the journal then has.
+var keyed = regexp.MustCompile(`(?i)\b(?:[\w-]*(?:password|passwd|passphrase|secret|token|credentials?|apikey|accesskey|privatekey)[\w-]*|(?:[\w-]*[_-])?(?:pass(?:_hash)?|key|auth(?:orization)?)(?:[_-][\w-]*)?)\\*["']?\s*[:=]\s*`)
+
+// redactKeyed removes the value after every key naming a secret. Where a
+// value ends is found by reading it rather than by a pattern: a quoted
+// value closes at the quote escaped as deeply as the one it opened with,
+// so a quote inside the secret does not end it early, and nothing past
+// it is taken, so the next key in the same JSON is still found.
+func redactKeyed(text string) string {
+	var out strings.Builder
+	for {
+		found := keyed.FindStringIndex(text)
+		if found == nil {
+			out.WriteString(text)
+			return out.String()
+		}
+		out.WriteString(text[:found[1]])
+		out.WriteString("[removed]")
+		text = text[found[1]+valueLength(text[found[1]:]):]
+	}
+}
+
+// valueLength is how much of s, which starts with a value, the value is.
+// It never reaches past the end of the line.
+func valueLength(s string) int {
+	if end := strings.IndexByte(s, '\n'); end >= 0 {
+		s = s[:end]
+	}
+	depth := 0
+	for depth < len(s) && s[depth] == '\\' {
+		depth++
+	}
+	if depth < len(s) && (s[depth] == '"' || s[depth] == '\'') {
+		quote := s[depth]
+		for i := depth + 1; i < len(s); i++ {
+			if s[i] != quote {
+				continue
+			}
+			escapes := 0
+			for j := i - 1; j > depth && s[j] == '\\'; j-- {
+				escapes++
+			}
+			if escapes == depth {
+				return i + 1
+			}
+		}
+		// Not closed on this line: the rest of the line is the value.
+		return len(s)
+	}
+	if space := strings.IndexAny(s, " \t\r"); space >= 0 {
+		return space
+	}
+	return len(s)
 }
 
 // Clip cuts a section to its cap, keeping the end: the last lines of a log

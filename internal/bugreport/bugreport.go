@@ -167,13 +167,15 @@ func redactKeyed(text string) string {
 		out.WriteString("[removed]")
 		rest := text[found[1]:]
 		length := valueLength(rest)
-		// Another key inside what was read as this value ends it there,
-		// and that key is read on its own. In msg="invalid token:"
-		// password="x" the first key is inside the message and the quote
-		// after it is the message's closing one; in {"token":null,
-		// "password":"x y"} a bare value runs into the next field.
+		// Another key inside what was read as this value means the
+		// reading may be wrong either way: in msg="invalid token:"
+		// password="x" the quote after the first key is the message's
+		// closing one, in {"token":null,"password":"x y"} a bare value
+		// runs into the next field, and in password="my token: a b" the
+		// key is part of the secret. So both are removed, through
+		// whichever ends later.
 		if inner := keyed.FindStringIndex(rest[:length]); inner != nil && inner[0] > 0 {
-			length = inner[0]
+			length = max(length, inner[1]+valueLength(rest[inner[1]:]))
 		}
 		text = rest[length:]
 	}

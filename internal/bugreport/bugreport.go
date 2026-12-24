@@ -174,8 +174,21 @@ func redactKeyed(text string) string {
 		// runs into the next field, and in password="my token: a b" the
 		// key is part of the secret. So both are removed, through
 		// whichever ends later.
-		if inner := keyed.FindStringIndex(rest[:length]); inner != nil && inner[0] > 0 {
-			length = max(length, inner[1]+valueLength(rest[inner[1]:]))
+		// Every key inside counts, until the span stops growing, and a
+		// key's end is read against the whole text so that the spaces
+		// after its separator are its own.
+		for at := 0; at < length; {
+			inner := keyed.FindStringIndex(rest[at:length])
+			if inner == nil {
+				break
+			}
+			whole := keyed.FindStringIndex(rest[at+inner[0]:])
+			if whole == nil {
+				break
+			}
+			end := at + inner[0] + whole[1]
+			length = max(length, end+valueLength(rest[end:]))
+			at = end
 		}
 		text = rest[length:]
 	}

@@ -153,7 +153,8 @@ var keyed = regexp.MustCompile(`(?i)\b(?:[\w-]*(?:password|passwd|passphrase|sec
 // value ends is found by reading it rather than by a pattern: a quoted
 // value closes at the quote escaped as deeply as the one it opened with,
 // so a quote inside the secret does not end it early, and nothing past
-// it is taken, so the next key in the same JSON is still found.
+// the next delimiter is taken, so the next key in the same JSON is still
+// found.
 func redactKeyed(text string) string {
 	var out strings.Builder
 	for {
@@ -164,39 +165,64 @@ func redactKeyed(text string) string {
 		}
 		out.WriteString(text[:found[1]])
 		out.WriteString("[removed]")
-		text = text[found[1]+valueLength(text[found[1]:]):]
+		rest := text[found[1]:]
+		length := valueLength(rest)
+		// A "quote" that closed something else: in
+		// msg="invalid token:" password="x" the key is inside the message
+		// and what follows it is the message's closing quote. The value
+		// is then empty, and the key after it is read on its own.
+		if inner := keyed.FindStringIndex(rest[:length]); inner != nil && inner[0] > 0 {
+			length = 0
+		}
+		text = rest[length:]
 	}
 }
 
+// quoteWindow is how far a quoted value is followed for its closing
+// quote. Past it, the value ends with its line.
+const quoteWindow = 4 << 10
+
 // valueLength is how much of s, which starts with a value, the value is.
-// It never reaches past the end of the line.
 func valueLength(s string) int {
-	if end := strings.IndexByte(s, '\n'); end >= 0 {
-		s = s[:end]
+	// Already removed: a report is redacted again when it is sent, and
+	// has to come out the same.
+	if strings.HasPrefix(s, "[removed]") {
+		return len("[removed]")
 	}
 	depth := 0
 	for depth < len(s) && s[depth] == '\\' {
 		depth++
 	}
+	end := -1
 	if depth < len(s) && (s[depth] == '"' || s[depth] == '\'') {
 		quote := s[depth]
-		for i := depth + 1; i < len(s); i++ {
-			if s[i] != quote {
+		window := s[:min(len(s), quoteWindow)]
+		for i := depth + 1; i < len(window) && end < 0; i++ {
+			if window[i] != quote {
 				continue
 			}
 			escapes := 0
-			for j := i - 1; j > depth && s[j] == '\\'; j-- {
+			for j := i - 1; j > depth && window[j] == '\\'; j-- {
 				escapes++
 			}
 			if escapes == depth {
-				return i + 1
+				end = i + 1
 			}
 		}
-		// Not closed on this line: the rest of the line is the value.
-		return len(s)
+		if end < 0 {
+			// Not closed: the rest of the line is the value.
+			if line := strings.IndexByte(s, '\n'); line >= 0 {
+				return line
+			}
+			return len(s)
+		}
+	} else {
+		end = 0
 	}
-	if space := strings.IndexAny(s, " \t\r"); space >= 0 {
-		return space
+	// Whatever is joined to the value goes with it, up to a delimiter: a
+	// stray quote inside a secret must not leave its tail behind.
+	if stop := strings.IndexAny(s[end:], " \t\r\n,}]);"); stop >= 0 {
+		return end + stop
 	}
 	return len(s)
 }

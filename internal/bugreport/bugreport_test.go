@@ -33,6 +33,8 @@ func TestNothingSecretSurvivesRedaction(t *testing.T) {
 		`Authorization: Basic dXNlcjpwYXNzd29yZA==`,
 		`accessToken=k01 apiKey: k02 SecretAccessKey=k03 clientSecret=k04 PGPASSWORD=k05 dbpassword=k06 repo_pass=k07 x-api-key: k08`,
 		`{"password":"j1","secret":"j2 j3"}`,
+		`msg="invalid token:" password="m1" password="m2"cd`,
+		"password=\"n1\nn2\" after",
 		`domainkey=example.com passed: 12 author=jo`,
 		`msg="backup finished" account=c1 status=success`,
 	}, "\n")
@@ -43,7 +45,7 @@ func TestNothingSecretSurvivesRedaction(t *testing.T) {
 		"s3cr3t", "ghp_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "b3BlbnNzaA",
 		"dG9rZW4xMjM0NTY", "c2VjcmV0cGFzcw", "pa=ss", "hunter3", "hunter4", "hunter5",
 		"hunter6", "hunter7", "staple", "AAHsecretBotTokenValue_xyz", "c2VjcmV0a2V5Ym9keQ", "dXNlcjpwYXNzd29yZA",
-		"j1", "j2", "j3", "k01", "k02", "k03", "k04", "k05", "k06", "k07", "k08",
+		"j1", "j2", "j3", "m1", "m2", "cd", "n1", "n2", "k01", "k02", "k03", "k04", "k05", "k06", "k07", "k08",
 	} {
 		if strings.Contains(safe, leaked) {
 			t.Errorf("%q survived redaction:\n%s", leaked, safe)

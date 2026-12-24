@@ -1,7 +1,9 @@
 package bugreport
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -199,5 +201,26 @@ func TestAReportIsRefusedHereRatherThanOnTheForm(t *testing.T) {
 	}
 	if err := (Report{Subject: "One line", Body: "What happened"}).Validate(); err != nil {
 		t.Errorf("a usable report was refused: %v", err)
+	}
+}
+
+// TestASecretQuotedByTheLoggerIsRemoved: the service log is slog's text
+// form, which escapes the quotes inside a value. A JSON error or a quoted
+// pair logged as a value has to lose its secret all the same.
+func TestASecretQuotedByTheLoggerIsRemoved(t *testing.T) {
+	var journal bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&journal, nil))
+	logger.Error("restic said", "error", `{"password":"hunter8","code":1}`)
+	logger.Error("login", "detail", `password="two words" user=c1`)
+	logger.Error("header", "detail", `token='single9'`)
+
+	safe := Redact(journal.String())
+	for _, leaked := range []string{"hunter8", "two words", "words", "single9"} {
+		if strings.Contains(safe, leaked) {
+			t.Errorf("%q survived redaction:\n%s", leaked, safe)
+		}
+	}
+	if !strings.Contains(safe, "code") || !strings.Contains(safe, "user=c1") {
+		t.Errorf("redaction ate more than the secret:\n%s", safe)
 	}
 }

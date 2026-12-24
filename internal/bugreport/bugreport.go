@@ -124,8 +124,10 @@ var secrets = []struct {
 	// word counts anywhere in a name (PGPASSWORD, accessToken,
 	// clientSecret); a short one only alone or joined by _ or -
 	// (repo_pass, x-api-key), since "passed:", "domainkey=" and "author="
-	// are words of their own.
-	{regexp.MustCompile(`(?i)\b(?P<name>(?:[\w-]*(?:password|passwd|passphrase|secret|token|credentials?|apikey|accesskey|privatekey)[\w-]*|(?:[\w-]*[_-])?(?:pass(?:_hash)?|key|auth(?:orization)?)(?:[_-][\w-]*)?)"?\s*[:=]\s*)(?:"[^"]*"|\S+)`), "${name}[removed]"},
+	// are words of their own. The quotes may come escaped: slog quotes a
+	// value that holds JSON or a quoted pair, and \"password\":\"x\"
+	// is what the journal then has.
+	{regexp.MustCompile(`(?i)\b(?P<name>(?:[\w-]*(?:password|passwd|passphrase|secret|token|credentials?|apikey|accesskey|privatekey)[\w-]*|(?:[\w-]*[_-])?(?:pass(?:_hash)?|key|auth(?:orization)?)(?:[_-][\w-]*)?)\\*["']?\s*[:=]\s*)(?:\\+".*?\\+"|"(?:\\.|[^"\\])*"|'[^']*'|\S+)`), "${name}[removed]"},
 	// A URL carrying a user and password.
 	{regexp.MustCompile(`(?i)\b(?P<name>[a-z0-9+.-]+://[^/\s:@]+:)[^/\s@]+@`), "${name}[removed]@"},
 	// Telegram's bot token is part of the URL path.

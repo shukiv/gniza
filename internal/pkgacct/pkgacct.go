@@ -362,9 +362,12 @@ func CommandArgs(account, stagingDir string, mode Mode, caps Capabilities, skipE
 }
 
 // usableFileName says whether a name the account chose can be one file in
-// a directory root writes to: not empty, not a path, not "." or "..", and
-// not something mysqldump would read as an option.
+// a directory root writes to: not empty, not a path, not "." or "..", not
+// something mysqldump would read as an option, and not "_..." -- the
+// directory's own files (_users.sql, _roles.json) start with one, and no
+// account's database does, since each starts with the account's name.
 func usableFileName(name string) bool {
 	return name != "" && name != "." && name != ".." &&
-		!strings.ContainsAny(name, "/\x00") && !strings.HasPrefix(name, "-")
+		!strings.ContainsAny(name, "/\x00") && !strings.HasPrefix(name, "-") &&
+		!strings.HasPrefix(name, "_")
 }

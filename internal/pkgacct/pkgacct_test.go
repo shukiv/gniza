@@ -92,7 +92,7 @@ func TestADatabaseNamedLikeAPathIsNotDumped(t *testing.T) {
 	payload, err := Plan(PlanRequest{
 		Account:    "customer1",
 		HomeDir:    "/home/customer1",
-		Databases:  []string{"customer1_wp", "customer1_x/../../../../etc/cron.d/zz", "..", "-x"},
+		Databases:  []string{"customer1_wp", "customer1_x/../../../../etc/cron.d/zz", "..", "-x", "_users"},
 		StagingDir: staging,
 		Mode:       ModeSplit,
 		Caps:       ProbeCapabilities(helpModern),
@@ -108,8 +108,8 @@ func TestADatabaseNamedLikeAPathIsNotDumped(t *testing.T) {
 			t.Errorf("a dump is written outside staging: %s", path)
 		}
 	}
-	if len(payload.Missing) != 3 {
-		t.Errorf("missing = %v, want the three refused names", payload.Missing)
+	if len(payload.Missing) != 4 {
+		t.Errorf("missing = %v, want the four refused names", payload.Missing)
 	}
 }
 

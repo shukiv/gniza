@@ -27,6 +27,9 @@ func TestNothingSecretSurvivesRedaction(t *testing.T) {
 		`repo_password=hunter3 secret_key=hunter4 api_key: hunter5 passphrase: hunter6`,
 		`{"password":"hunter7"} password="correct staple battery"`,
 		`Post "https://api.telegram.org/bot123456789:AAHsecretBotTokenValue_xyz/sendMessage": dial tcp: timeout`,
+		"private_key: -----BEGIN OPENSSH PRIVATE KEY-----\nc2VjcmV0a2V5Ym9keQ\n-----END OPENSSH PRIVATE KEY-----",
+		`Authorization: Basic dXNlcjpwYXNzd29yZA==`,
+		`domainkey=example.com passed: 12 author=jo`,
 		`msg="backup finished" account=c1 status=success`,
 	}, "\n")
 
@@ -35,14 +38,15 @@ func TestNothingSecretSurvivesRedaction(t *testing.T) {
 		"hunter2", "correct-horse-battery", "ghs_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 		"s3cr3t", "ghp_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "b3BlbnNzaA",
 		"dG9rZW4xMjM0NTY", "c2VjcmV0cGFzcw", "pa=ss", "hunter3", "hunter4", "hunter5",
-		"hunter6", "hunter7", "staple", "AAHsecretBotTokenValue_xyz",
+		"hunter6", "hunter7", "staple", "AAHsecretBotTokenValue_xyz", "c2VjcmV0a2V5Ym9keQ", "dXNlcjpwYXNzd29yZA",
 	} {
 		if strings.Contains(safe, leaked) {
 			t.Errorf("%q survived redaction:\n%s", leaked, safe)
 		}
 	}
 	// What is left has to still be readable, or nobody can act on it.
-	if !strings.Contains(safe, `account=c1 status=success`) {
+	if !strings.Contains(safe, `account=c1 status=success`) ||
+		!strings.Contains(safe, `domainkey=example.com passed: 12 author=jo`) {
 		t.Errorf("redaction ate the log:\n%s", safe)
 	}
 }

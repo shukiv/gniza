@@ -174,19 +174,15 @@ func redactKeyed(text string) string {
 		// runs into the next field, and in password="my token: a b" the
 		// key is part of the secret. So both are removed, through
 		// whichever ends later.
-		// Every key inside counts, until the span stops growing, and a
-		// key's end is read against the whole text so that the spaces
-		// after its separator are its own.
+		// Every key that starts inside counts, until the span stops
+		// growing. Keys are found in the whole text, so a separator past
+		// the span's end ("password" : "a b") still belongs to its key.
 		for at := 0; at < length; {
-			inner := keyed.FindStringIndex(rest[at:length])
-			if inner == nil {
+			inner := keyed.FindStringIndex(rest[at:])
+			if inner == nil || at+inner[0] >= length {
 				break
 			}
-			whole := keyed.FindStringIndex(rest[at+inner[0]:])
-			if whole == nil {
-				break
-			}
-			end := at + inner[0] + whole[1]
+			end := at + inner[1]
 			length = max(length, end+valueLength(rest[end:]))
 			at = end
 		}

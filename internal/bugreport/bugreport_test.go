@@ -41,6 +41,7 @@ func TestNothingSecretSurvivesRedaction(t *testing.T) {
 		`password="my token: y1 y2 y3" password=Ab$y4-token=y5`,
 		`{"token":null,"secret":null,"password":"z1 z2"} {"token":null,"password": "z3 z4"}`,
 		`msg="invalid token:" password=a secret="z5 z6" password=x,token: z7`,
+		`{"token":null,"password" : "z8 z9"} password=x,token : z10`,
 		`domainkey=example.com passed: 12 author=jo`,
 		`msg="backup finished" account=c1 status=success`,
 	}, "\n")
@@ -51,7 +52,7 @@ func TestNothingSecretSurvivesRedaction(t *testing.T) {
 		"s3cr3t", "ghp_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "b3BlbnNzaA",
 		"dG9rZW4xMjM0NTY", "c2VjcmV0cGFzcw", "pa=ss", "hunter3", "hunter4", "hunter5",
 		"hunter6", "hunter7", "staple", "AAHsecretBotTokenValue_xyz", "c2VjcmV0a2V5Ym9keQ", "dXNlcjpwYXNzd29yZA",
-		"j1", "j2", "j3", "u1", "u2", "u3", "u4", "u5", "u6", "u7", "v1", "w1", "w2", "w3", "w4", "y1", "y2", "y3", "y4", "y5", "z1", "z2", "z3", "z4", "z5", "z6", "z7", "m1", "m2", "cd", "n1", "n2", "k01", "k02", "k03", "k04", "k05", "k06", "k07", "k08",
+		"j1", "j2", "j3", "u1", "u2", "u3", "u4", "u5", "u6", "u7", "v1", "w1", "w2", "w3", "w4", "y1", "y2", "y3", "y4", "y5", "z1", "z2", "z3", "z4", "z5", "z6", "z7", "z8", "z9", "z10", "m1", "m2", "cd", "n1", "n2", "k01", "k02", "k03", "k04", "k05", "k06", "k07", "k08",
 	} {
 		if strings.Contains(safe, leaked) {
 			t.Errorf("%q survived redaction:\n%s", leaked, safe)

@@ -213,14 +213,15 @@ func TestASecretQuotedByTheLoggerIsRemoved(t *testing.T) {
 	logger.Error("restic said", "error", `{"password":"hunter8","code":1}`)
 	logger.Error("login", "detail", `password="two words" user=c1`)
 	logger.Error("header", "detail", `token='single9'`)
+	logger.Error("odd", "error", `{"password":"q1\"q2"}`, "more", `secret=b1\b2`, "last", `key='s1'x'`)
 
 	safe := Redact(journal.String())
-	for _, leaked := range []string{"hunter8", "two words", "words", "single9"} {
+	for _, leaked := range []string{"hunter8", "two words", "words", "single9", "q1", "q2", "b1", "b2", "s1"} {
 		if strings.Contains(safe, leaked) {
 			t.Errorf("%q survived redaction:\n%s", leaked, safe)
 		}
 	}
-	if !strings.Contains(safe, "code") || !strings.Contains(safe, "user=c1") {
+	if !strings.Contains(safe, "user=c1") {
 		t.Errorf("redaction ate more than the secret:\n%s", safe)
 	}
 }

@@ -67,6 +67,9 @@ type Engine struct {
 
 	lastWatch     time.Time
 	lastReconcile time.Time
+	// lastScheduled is when Schedule last looked at the policies. Only
+	// Schedule touches it, and a restart forgets it.
+	lastScheduled time.Time
 	// lastDeletedSweep is when accounts gone longer than this server
 	// keeps them were last looked for.
 	lastDeletedSweep time.Time

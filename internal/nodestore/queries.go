@@ -680,6 +680,22 @@ func (s *Store) Jobs(limit int) ([]Job, error) {
 	return jobs, err
 }
 
+// QueuedJobFor reports whether a schedule's run for an account is queued
+// or running. A run of another schedule for the same account is not: the
+// worker takes one job at a time, so the second waits for the first.
+func (s *Store) QueuedJobFor(account, policyID string) (bool, error) {
+	jobs, err := s.Jobs(0)
+	if err != nil {
+		return false, err
+	}
+	for _, j := range jobs {
+		if j.Account == account && j.PolicyID == policyID && !j.Status.Terminal() {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // RunningJobFor reports whether an account already has work in flight.
 // Backups and restores of one account stage in the same place, so they
 // cannot overlap.

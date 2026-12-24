@@ -167,6 +167,27 @@ func (e *Engine) queueBackup(policyID, account string) (nodestore.Job, error) {
 	})
 }
 
+// queueScheduled queues a schedule's run for an account it has come due
+// for. Unlike QueueBackup it queues behind another schedule's run for the
+// same account: an hourly database run and the nightly full one fell due
+// together at 02:00, and the nightly was skipped every night with nothing
+// but a log line to say so. Only a run of this same schedule that is
+// still queued or going is reason to skip.
+func (e *Engine) queueScheduled(policyID, account string) (nodestore.Job, error) {
+	e.workMu.Lock()
+	defer e.workMu.Unlock()
+	queued, err := e.store.QueuedJobFor(account, policyID)
+	if err != nil {
+		return nodestore.Job{}, err
+	}
+	if queued {
+		return nodestore.Job{}, fmt.Errorf("node: this schedule's last run for %s is still queued or going", account)
+	}
+	return e.store.PutJob(nodestore.Job{
+		PolicyID: policyID, Account: account, Status: job.StatusPending,
+	})
+}
+
 // QueueCoverageRepair re-runs an enabled policy that actually covers the
 // account. It rejects stale or edited forms that name an unrelated policy.
 func (e *Engine) QueueCoverageRepair(policyID, account string) (nodestore.Job, error) {
@@ -926,6 +947,16 @@ func (e *Engine) Schedule(ctx context.Context, now time.Time) (int, error) {
 		return 0, err
 	}
 
+	// The policies are looked at between runs only, so a firing that came
+	// while the queue was draining -- a 02:30 schedule behind a nightly
+	// run that went on until 04:45 -- was never seen, and by the next look
+	// it was older than the window and dropped. The look reaches back to
+	// the last one, once; after a restart the window alone bounds it.
+	earliest := now.Add(-catchUpWindow)
+	if !e.lastScheduled.IsZero() && e.lastScheduled.Before(earliest) {
+		earliest = e.lastScheduled
+	}
+
 	var queued int
 	for _, policy := range policies {
 		if !policy.Enabled || len(policy.RepositoryIDs) == 0 {
@@ -949,7 +980,7 @@ func (e *Engine) Schedule(ctx context.Context, now time.Time) (int, error) {
 		if policy.LastRunAt != nil {
 			last = *policy.LastRunAt
 		}
-		if next := nextFiring(schedule, last, now.Add(-catchUpWindow), now.Location()); next.After(now) {
+		if next := nextFiring(schedule, last, earliest, now.Location()); next.After(now) {
 			e.log.Debug("schedule is not due",
 				"policy", policy.Name, "cron", policy.ScheduleCron,
 				"due", next.UTC().Format(time.RFC3339))
@@ -979,8 +1010,8 @@ func (e *Engine) Schedule(ctx context.Context, now time.Time) (int, error) {
 			accounts = append([]string{cpanel.SystemAccount}, accounts...)
 		}
 		for _, account := range accounts {
-			if _, err := e.QueueBackup(policy.ID, account); err != nil {
-				// Usually the previous run for this account is still
+			if _, err := e.queueScheduled(policy.ID, account); err != nil {
+				// This schedule's previous run for the account is still
 				// going, which is a skip rather than a failure.
 				e.log.Warn("skipped account", "policy", policy.Name,
 					"account", account, "reason", err)
@@ -993,6 +1024,7 @@ func (e *Engine) Schedule(ctx context.Context, now time.Time) (int, error) {
 		}
 		e.log.Info("policy fired", "policy", policy.Name, "queued", queued)
 	}
+	e.lastScheduled = now
 	return queued, nil
 }
 
@@ -1242,6 +1274,23 @@ func (e *Engine) accountsFor(ctx context.Context, policy nodestore.Policy) ([]st
 func (e *Engine) Run(ctx context.Context) error {
 	ticker := time.NewTicker(15 * time.Second)
 	defer ticker.Stop()
+
+	// The loop below is inside a run for as long as the run lasts, and the
+	// alert for a run that has stopped moving is about exactly that run,
+	// so it cannot wait for the loop. It is looked at on its own clock;
+	// watchForTrouble keeps its own lock and its own pace.
+	go func() {
+		watch := time.NewTicker(watchEvery)
+		defer watch.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-watch.C:
+				e.watchForTrouble(ctx, now)
+			}
+		}
+	}()
 
 	for {
 		if _, err := e.Schedule(ctx, time.Now()); err != nil {

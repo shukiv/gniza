@@ -37,6 +37,7 @@ func TestNothingSecretSurvivesRedaction(t *testing.T) {
 		"password=\"n1\nn2\" after",
 		`password=u1,u2;u3)u4]u5}u6 password=ghp_aaaaaaaaaaaaaaaaaaaa-u7`,
 		`msg="bad token: x" password="v1" after`,
+		`{"token":null,"password":"w1 w2"} msg="invalid token:" attr=1 password="w3 w4"`,
 		`domainkey=example.com passed: 12 author=jo`,
 		`msg="backup finished" account=c1 status=success`,
 	}, "\n")
@@ -47,7 +48,7 @@ func TestNothingSecretSurvivesRedaction(t *testing.T) {
 		"s3cr3t", "ghp_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "b3BlbnNzaA",
 		"dG9rZW4xMjM0NTY", "c2VjcmV0cGFzcw", "pa=ss", "hunter3", "hunter4", "hunter5",
 		"hunter6", "hunter7", "staple", "AAHsecretBotTokenValue_xyz", "c2VjcmV0a2V5Ym9keQ", "dXNlcjpwYXNzd29yZA",
-		"j1", "j2", "j3", "u1", "u2", "u3", "u4", "u5", "u6", "u7", "v1", "m1", "m2", "cd", "n1", "n2", "k01", "k02", "k03", "k04", "k05", "k06", "k07", "k08",
+		"j1", "j2", "j3", "u1", "u2", "u3", "u4", "u5", "u6", "u7", "v1", "w1", "w2", "w3", "w4", "m1", "m2", "cd", "n1", "n2", "k01", "k02", "k03", "k04", "k05", "k06", "k07", "k08",
 	} {
 		if strings.Contains(safe, leaked) {
 			t.Errorf("%q survived redaction:\n%s", leaked, safe)
@@ -221,10 +222,11 @@ func TestASecretQuotedByTheLoggerIsRemoved(t *testing.T) {
 	logger.Error("odd", "error", `{"password":"q1\"q2"}`, "more", `secret=b1\b2`, "last", `key='s1'x'`)
 	logger.Error("pair", "error", `{"password":"p1","secret":"p2 p3","code":7}`)
 	logger.Error("spaced", "error", `{"password":"r1\" r2"}`)
+	logger.Error("null", "error", `{"token":null,"password":"x1 x2"}`)
 
 	safe := Redact(journal.String())
 	for _, leaked := range []string{"hunter8", "two words", "words", "single9", "q1", "q2", "b1", "b2", "s1",
-		"p1", "p2", "p3", "r1", "r2"} {
+		"p1", "p2", "p3", "r1", "r2", "x1", "x2"} {
 		if strings.Contains(safe, leaked) {
 			t.Errorf("%q survived redaction:\n%s", leaked, safe)
 		}

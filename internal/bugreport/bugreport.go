@@ -167,16 +167,13 @@ func redactKeyed(text string) string {
 		out.WriteString("[removed]")
 		rest := text[found[1]:]
 		length := valueLength(rest)
-		// A "quote" that closed something else: in
-		// msg="invalid token:" password="x" the key is inside the message
-		// and what follows it is the message's closing quote. Only when
-		// nothing but that quote and a space stand before the next key is
-		// the value taken as empty, and that key read on its own.
-		if quoted(rest) {
-			if inner := keyed.FindStringIndex(rest[:length]); inner != nil && inner[0] > 0 &&
-				strings.TrimSpace(strings.Trim(rest[:inner[0]], `\"'`)) == "" {
-				length = 0
-			}
+		// Another key inside what was read as this value ends it there,
+		// and that key is read on its own. In msg="invalid token:"
+		// password="x" the first key is inside the message and the quote
+		// after it is the message's closing one; in {"token":null,
+		// "password":"x y"} a bare value runs into the next field.
+		if inner := keyed.FindStringIndex(rest[:length]); inner != nil && inner[0] > 0 {
+			length = inner[0]
 		}
 		text = rest[length:]
 	}

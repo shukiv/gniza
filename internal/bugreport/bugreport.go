@@ -120,10 +120,12 @@ var secrets = []struct {
 	// takes "Bearer" for the value and leaves the token after it.
 	{regexp.MustCompile(`(?i)\b(?P<name>(?:Bearer|Basic)\s+)\S+`), "${name}[removed]"},
 	{regexp.MustCompile(`(?i)\b(?P<name>(?:AWS_SECRET_ACCESS_KEY|RESTIC_PASSWORD|B2_ACCOUNT_KEY)\S*?\s*[:=]?\s*)\S+`), "${name}[removed]"},
-	// Any key naming a secret, alone or joined to other words by _ or -
-	// (repo_password, x-api-key), with a quoted value taken whole. Only
-	// joined: "passed:" and "domainkey=" are words of their own.
-	{regexp.MustCompile(`(?i)\b(?P<name>(?:[\w-]*[_-])?(?:pass(?:word|wd|phrase|_hash)?|secret|token|key|credentials?|auth(?:orization)?)(?:[_-][\w-]*)?"?\s*[:=]\s*)(?:"[^"]*"|\S+)`), "${name}[removed]"},
+	// Any key naming a secret, with a quoted value taken whole. A long
+	// word counts anywhere in a name (PGPASSWORD, accessToken,
+	// clientSecret); a short one only alone or joined by _ or -
+	// (repo_pass, x-api-key), since "passed:", "domainkey=" and "author="
+	// are words of their own.
+	{regexp.MustCompile(`(?i)\b(?P<name>(?:[\w-]*(?:password|passwd|passphrase|secret|token|credentials?|apikey|accesskey|privatekey)[\w-]*|(?:[\w-]*[_-])?(?:pass(?:_hash)?|key|auth(?:orization)?)(?:[_-][\w-]*)?)"?\s*[:=]\s*)(?:"[^"]*"|\S+)`), "${name}[removed]"},
 	// A URL carrying a user and password.
 	{regexp.MustCompile(`(?i)\b(?P<name>[a-z0-9+.-]+://[^/\s:@]+:)[^/\s@]+@`), "${name}[removed]@"},
 	// Telegram's bot token is part of the URL path.

@@ -2899,6 +2899,18 @@ func (s *Server) handlePrepareRemoval(w http.ResponseWriter, r *http.Request) {
 type restoreRow struct {
 	nodestore.Restore
 	Collectable bool
+	// Downloads says the archive can be fetched through this page; see
+	// page.FileDownloads.
+	Downloads bool
+}
+
+// restoreRows is collectableRows for a page this server renders.
+func (s *Server) restoreRows(restores []nodestore.Restore) []restoreRow {
+	rows := collectableRows(restores)
+	for i := range rows {
+		rows[i].Downloads = s.accountDownloads()
+	}
+	return rows
 }
 
 // Parts names what a restore asked for, in the operator's own vocabulary.
@@ -3298,13 +3310,13 @@ func (s *Server) handleRestore(w http.ResponseWriter, r *http.Request) {
 	view := restoreView{
 		Tab:      tab,
 		Accounts: accounts, Deleted: deleted, Repositories: destinations,
-		Restores:     collectableRows(restores),
+		Restores:     s.restoreRows(restores),
 		Account:      r.URL.Query().Get("account"),
 		RepositoryID: r.URL.Query().Get("repository"),
 	}
 	if id := r.URL.Query().Get("restore"); id != "" {
 		if queued, err := s.engine.Store().Restore(id); err == nil {
-			row := collectableRows([]nodestore.Restore{queued})[0]
+			row := s.restoreRows([]nodestore.Restore{queued})[0]
 			view.Queued = &row
 		}
 	}
@@ -3958,7 +3970,7 @@ func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 	if len(view.Lifecycle) > logOthersShown {
 		view.Lifecycle = view.Lifecycle[:logOthersShown]
 	}
-	view.Restores = collectableRows(found)
+	view.Restores = s.restoreRows(found)
 	// Reading the journal costs a process, so it happens for the tab that
 	// shows it and not for the four that do not.
 	if view.Tab == "service" {

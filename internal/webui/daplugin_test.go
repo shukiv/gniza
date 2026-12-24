@@ -504,3 +504,35 @@ func TestDirectAdminNamesTheAccountPageInTheQuery(t *testing.T) {
 		}
 	}
 }
+
+// TestTheDirectAdminPageHandsOutNoFile: the skin prints what a plugin
+// answers inside its own page and drops the headers that made it a
+// download, so the service log -- which holds text a customer chose --
+// would run as markup in the administrator's DirectAdmin session.
+func TestTheDirectAdminPageHandsOutNoFile(t *testing.T) {
+	server, err := New(nil, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	server.daSessions = &stubDASessions{who: daPrincipal{Username: "admin", UserType: "admin"}}
+	handler := server.directAdminAdminHandler()
+	get := func(target string) int {
+		request := httptest.NewRequest(http.MethodGet, target, nil)
+		request.Header.Set(daSessionHeader, testDASession)
+		request.Header.Set(daKeyHeader, testDAKey)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		return response.Code
+	}
+	for _, target := range []string{"/?p=logs/download&span=all", "/?p=download&id=x", "/logs/download"} {
+		if code := get(target); code != http.StatusNotFound {
+			t.Errorf("GET %s = %d through DirectAdmin, want 404", target, code)
+		}
+	}
+	if code := get("/?p=logs"); code == http.StatusNotFound {
+		t.Error("the logs page itself was refused")
+	}
+	if server.accountDownloads() {
+		t.Error("a DirectAdmin server says its pages can hand out files")
+	}
+}

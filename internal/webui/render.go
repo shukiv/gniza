@@ -54,6 +54,10 @@ type page struct {
 	// that name it say {{$.Panel}}: the same page is served on cPanel and
 	// on DirectAdmin, and it used to say cPanel on both.
 	Panel string
+	// FileDownloads says a link can hand the browser a file. Under
+	// DirectAdmin the skin prints a plugin's answer inside its own page,
+	// so a log or an archive would be read there as markup.
+	FileDownloads bool
 	// Document says the page arrived through the browser door, where no
 	// panel wraps it, so the layout has to open and close a document of
 	// its own around what is otherwise a fragment.
@@ -122,6 +126,7 @@ func (s *Server) renderStatus(
 		LiveURL:        liveURLFor(r),
 		RunningVersion: agent.Version,
 		Panel:          s.panelName(),
+		FileDownloads:  s.accountDownloads(),
 		Document:       documentOf(r),
 		Cpanel:         s.panelName() == "cPanel",
 		Choosing:       s.choosing(),

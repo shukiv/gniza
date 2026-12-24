@@ -563,7 +563,7 @@
     {{if .Detail}}<div class="cpr:mono cpr:text-xs cpr:text-base-content/70">{{.Detail}}</div>{{end}}
     {{if .Error}}<div class="cpr:text-xs">{{.Error}}</div>
     {{else if .Collectable}}
-      <a class="cpr:btn cpr:btn-xs" href="?p=download&amp;id={{.ID}}">{{t "admin.logs.download"}}</a>
+      {{if .Downloads}}<a class="cpr:btn cpr:btn-xs" href="?p=download&amp;id={{.ID}}">{{t "admin.logs.download"}}</a>{{end}}
       <div class="cpr:sublabel cpr:mono">{{.ArchivePath}}</div>
     {{else if .ArchivePath}}
       <div class="cpr:sublabel">{{t "admin.logs.no_longer"}}</div>

@@ -303,7 +303,7 @@ func (s *Server) ListenDirectAdmin(ctx context.Context, socketPath, owner string
 	}
 
 	server := &http.Server{
-		Handler:           s.requireDirectAdminAdmin(s.Handler()),
+		Handler:           s.directAdminAdminHandler(),
 		ReadHeaderTimeout: 10 * time.Second,
 		MaxHeaderBytes:    16 << 10,
 		ReadTimeout:       60 * time.Second,
@@ -352,4 +352,29 @@ func pluginOwner(owner string) (uid, gid int, err error) {
 		return 0, 0, fmt.Errorf("webui: the DirectAdmin socket must not belong to root, and %q is", owner)
 	}
 	return uid, gid, nil
+}
+
+// directAdminAdminHandler is the operator's interface as the DirectAdmin
+// plugin socket serves it: Handler with the file routes taken out, behind
+// the session check. They are taken out after the query routing, which is
+// where ?p=logs/download becomes /logs/download.
+func (s *Server) directAdminAdminHandler() http.Handler {
+	return s.requireDirectAdminAdmin(s.recoverPanics(s.route(refuseFiles(s.operatorMux()))))
+}
+
+// refuseFiles keeps the routes that answer with a file off the DirectAdmin
+// plugin socket. The skin prints whatever a plugin answers inside its own
+// page and drops the headers that made it a download, so the service log
+// -- which carries text a customer chose -- or an archive would be read
+// as markup in the administrator's DirectAdmin session. The pages do not
+// link to them there; this is for the link typed or sent by someone else.
+func refuseFiles(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/logs/download", "/download":
+			http.Error(w, "Files are not downloaded through DirectAdmin; read them on the server.", http.StatusNotFound)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }

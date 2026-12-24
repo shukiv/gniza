@@ -127,7 +127,7 @@
         {{if $row.Note}}<div class="cpr:text-xs cpr:text-base-content/70">{{$row.Note}}</div>{{end}}
       </td>
       <td class="cpr:text-right cpr:whitespace-nowrap"><div class="cpr:join">
-        {{if $row.Download}}<a class="cpr:btn cpr:btn-xs cpr:join-item" href="?p=download&amp;id={{$row.Download}}">{{t "admin.account.download"}}</a>{{end}}
+        {{if and $row.Download $.FileDownloads}}<a class="cpr:btn cpr:btn-xs cpr:join-item" href="?p=download&amp;id={{$row.Download}}">{{t "admin.account.download"}}</a>{{end}}
         {{if $row.Log}}<button type="button" class="cpr:btn cpr:btn-xs cpr:join-item cpr:btn-ghost"
           data-dialog="activity-{{$i}}">{{t "admin.account.report"}}</button>{{end}}
       </div></td>

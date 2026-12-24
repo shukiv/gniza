@@ -106,7 +106,7 @@
     </div>
     <div class="cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-3 cpr:self-end">
       <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit">{{t "admin.logs.show_button"}}</button>
-      <a class="cpr:btn cpr:btn-sm" href="?p=logs/download&amp;level={{$log.Level}}&amp;span={{$log.Span}}&amp;account={{$log.Account}}&amp;q={{$log.Query}}">{{t "admin.logs.download_all"}}</a>
+      {{if $.FileDownloads}}<a class="cpr:btn cpr:btn-sm" href="?p=logs/download&amp;level={{$log.Level}}&amp;span={{$log.Span}}&amp;account={{$log.Account}}&amp;q={{$log.Query}}">{{t "admin.logs.download_all"}}</a>{{end}}
     </div>
   </form>
   {{if $log.Follow}}<span data-running="1" hidden></span>{{end}}

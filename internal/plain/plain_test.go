@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -1030,16 +1031,33 @@ func TestAPutBackDoesNotFollowALinkOutOfTheSource(t *testing.T) {
 	if err := os.Symlink(filepath.Join(outside, "passwd"), filepath.Join(home, "config.php")); err != nil {
 		t.Fatal(err)
 	}
+	// A hard link shares the file outside, and a FIFO would hold the
+	// restore forever if it were opened to be written.
+	os.WriteFile(filepath.Join(outside, "shared"), []byte("outside"), 0o644)
+	if err := os.Link(filepath.Join(outside, "shared"), filepath.Join(home, "linked.php")); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Mkfifo(filepath.Join(home, "pipe.php"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	from := t.TempDir()
 	os.MkdirAll(filepath.Join(from, "public"), 0o755)
 	os.WriteFile(filepath.Join(from, "public", "index.php"), []byte("<?php echo 'restored';"), 0o644)
 	os.WriteFile(filepath.Join(from, "config.php"), []byte("<?php $db = 1;"), 0o600)
+	os.WriteFile(filepath.Join(from, "linked.php"), []byte("restored"), 0o644)
+	os.WriteFile(filepath.Join(from, "pipe.php"), []byte("restored"), 0o644)
 
 	provider := &plain.Provider{Roots: []string{www}, Catalog: newCatalog(), PostgresUser: "-"}
 	chosen(t, provider, panel.Source{Name: "shop", Path: home})
 	if err := provider.PutHomeDir(context.Background(), "shop", from); err != nil {
 		t.Fatal(err)
+	}
+	if body, _ := os.ReadFile(filepath.Join(outside, "shared")); string(body) != "outside" {
+		t.Errorf("the restore wrote through a hard link: %q", body)
+	}
+	if body, _ := os.ReadFile(filepath.Join(home, "pipe.php")); string(body) != "restored" {
+		t.Errorf("pipe.php = %q", body)
 	}
 	if _, err := os.Stat(filepath.Join(outside, "index.php")); err == nil {
 		t.Error("the restore wrote through a link to outside the source")

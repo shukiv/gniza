@@ -614,64 +614,86 @@ func (p *Provider) PutHomeDir(ctx context.Context, user, from string) error {
 		case rel == ".":
 			return root.Chmod(".", info.Mode().Perm())
 		case info.IsDir():
-			err = putDir(root, rel, info.Mode().Perm())
+			err = putDir(root, rel, info)
 		case info.Mode()&os.ModeSymlink != 0:
 			var link string
 			if link, err = os.Readlink(path); err == nil {
 				if err = clearWay(root, rel); err == nil {
-					err = root.Symlink(link, rel)
+					if err = root.Symlink(link, rel); err == nil {
+						if uid, gid, own := ownerOf(info); own {
+							err = root.Lchown(rel, uid, gid)
+						}
+					}
 				}
 			}
 		case !info.Mode().IsRegular():
 			return nil
 		default:
-			err = putFile(root, rel, path, info.Mode().Perm())
+			err = putFile(root, rel, path, info)
 		}
 		if err != nil {
 			return fmt.Errorf("plain: put back %s: %w", rel, err)
 		}
-		return chownLike(root, rel, info)
+		return nil
 	})
 }
 
-// putDir makes rel a directory with this mode, replacing whatever that is
-// not a directory stands there.
-func putDir(root *os.Root, rel string, mode os.FileMode) error {
-	if existing, err := root.Lstat(rel); err == nil && !existing.IsDir() {
-		if err := root.Remove(rel); err != nil {
+// putDir makes rel a directory with the mode and owner the restored one
+// had, replacing whatever that is not a directory stands there. Mode and
+// owner are set on the directory it opened, not on whatever the name
+// means by then.
+func putDir(root *os.Root, rel string, info os.FileInfo) error {
+	if err := clearWay(root, rel); err != nil {
+		return err
+	}
+	if err := root.Mkdir(rel, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
+		return err
+	}
+	dir, err := root.Open(rel)
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	if opened, err := dir.Stat(); err != nil || !opened.IsDir() {
+		return fmt.Errorf("%s is not a directory", rel)
+	}
+	if uid, gid, own := ownerOf(info); own {
+		if err := dir.Chown(uid, gid); err != nil {
 			return err
 		}
 	}
-	if err := root.Mkdir(rel, mode); err != nil && !errors.Is(err, fs.ErrExist) {
-		return err
-	}
-	return root.Chmod(rel, mode)
+	return dir.Chmod(info.Mode().Perm())
 }
 
-// clearWay removes a link or a file standing at rel. A directory is left:
-// it is not removed to make room for one file.
+// clearWay removes whatever stands at rel that is not a directory: a link,
+// a file, a FIFO. A directory is left; it is not emptied to make room.
 func clearWay(root *os.Root, rel string) error {
 	existing, err := root.Lstat(rel)
-	if err != nil || existing.IsDir() {
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil
+	case err != nil:
+		return err
+	case existing.IsDir():
 		return nil
 	}
 	return root.Remove(rel)
 }
 
-// putFile copies a restored file to rel, streamed: a site's files can be
-// larger than this process should hold at once.
-func putFile(root *os.Root, rel, from string, mode os.FileMode) error {
-	if existing, err := root.Lstat(rel); err == nil && existing.Mode()&os.ModeSymlink != 0 {
-		if err := root.Remove(rel); err != nil {
-			return err
-		}
+// putFile writes a restored file to rel as a new file, streamed. What
+// stood there is removed first and never written into: a hard link would
+// carry the write to the file it shares, and a FIFO would hold the
+// restore forever. Owner and mode are set on the file it wrote.
+func putFile(root *os.Root, rel, from string, info os.FileInfo) error {
+	if err := clearWay(root, rel); err != nil {
+		return err
 	}
 	in, err := os.Open(from)
 	if err != nil {
 		return err
 	}
 	defer in.Close()
-	out, err := root.OpenFile(rel, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
+	out, err := root.OpenFile(rel, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
@@ -679,10 +701,17 @@ func putFile(root *os.Root, rel, from string, mode os.FileMode) error {
 		_ = out.Close()
 		return err
 	}
-	if err := out.Close(); err != nil {
+	if uid, gid, own := ownerOf(info); own {
+		if err := out.Chown(uid, gid); err != nil {
+			_ = out.Close()
+			return err
+		}
+	}
+	if err := out.Chmod(info.Mode().Perm()); err != nil {
+		_ = out.Close()
 		return err
 	}
-	return root.Chmod(rel, mode)
+	return out.Close()
 }
 
 // databaseOf says which client a database of a source belongs to, and

@@ -169,10 +169,14 @@ func redactKeyed(text string) string {
 		length := valueLength(rest)
 		// A "quote" that closed something else: in
 		// msg="invalid token:" password="x" the key is inside the message
-		// and what follows it is the message's closing quote. The value
-		// is then empty, and the key after it is read on its own.
-		if inner := keyed.FindStringIndex(rest[:length]); inner != nil && inner[0] > 0 {
-			length = 0
+		// and what follows it is the message's closing quote. Only when
+		// nothing but that quote and a space stand before the next key is
+		// the value taken as empty, and that key read on its own.
+		if quoted(rest) {
+			if inner := keyed.FindStringIndex(rest[:length]); inner != nil && inner[0] > 0 &&
+				strings.TrimSpace(strings.Trim(rest[:inner[0]], `\"'`)) == "" {
+				length = 0
+			}
 		}
 		text = rest[length:]
 	}
@@ -182,19 +186,23 @@ func redactKeyed(text string) string {
 // quote. Past it, the value ends with its line.
 const quoteWindow = 4 << 10
 
+// quoted says whether the value at the start of s opens with a quote,
+// escaped or not.
+func quoted(s string) bool {
+	s = strings.TrimLeft(s, `\`)
+	return s != "" && (s[0] == '"' || s[0] == '\'')
+}
+
 // valueLength is how much of s, which starts with a value, the value is.
 func valueLength(s string) int {
-	// Already removed: a report is redacted again when it is sent, and
-	// has to come out the same.
-	if strings.HasPrefix(s, "[removed]") {
-		return len("[removed]")
-	}
-	depth := 0
-	for depth < len(s) && s[depth] == '\\' {
-		depth++
-	}
 	end := -1
-	if depth < len(s) && (s[depth] == '"' || s[depth] == '\'') {
+	switch {
+	case strings.HasPrefix(s, "[removed]"):
+		// Already removed -- a report is redacted again when it is sent --
+		// but what is joined to the marker goes all the same.
+		end = len("[removed]")
+	case quoted(s):
+		depth := strings.IndexAny(s, `"'`)
 		quote := s[depth]
 		window := s[:min(len(s), quoteWindow)]
 		for i := depth + 1; i < len(window) && end < 0; i++ {
@@ -216,11 +224,16 @@ func valueLength(s string) int {
 			}
 			return len(s)
 		}
-	} else {
-		end = 0
+	default:
+		// A bare value runs to the next space, as it always has: a comma
+		// or a bracket inside it is part of the secret.
+		if space := strings.IndexAny(s, " \t\r\n"); space >= 0 {
+			return space
+		}
+		return len(s)
 	}
-	// Whatever is joined to the value goes with it, up to a delimiter: a
-	// stray quote inside a secret must not leave its tail behind.
+	// Whatever is joined to a closed value goes with it, up to a
+	// delimiter: a stray quote inside a secret must not leave its tail.
 	if stop := strings.IndexAny(s[end:], " \t\r\n,}]);"); stop >= 0 {
 		return end + stop
 	}

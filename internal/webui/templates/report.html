@@ -32,7 +32,7 @@
     <div class="cpr:pad cpr:flex cpr:flex-wrap cpr:items-center cpr:gap-3 cpr:border-t cpr:border-base-300">
       <span class="cpr:flex-1"></span>
       <button class="cpr:btn cpr:btn-sm" type="submit">{{t "admin.report.show"}}</button>
-      <button class="cpr:btn cpr:btn-sm" type="submit" name="download" value="1">{{t "admin.report.download"}}</button>
+      {{if $.FileDownloads}}<button class="cpr:btn cpr:btn-sm" type="submit" name="download" value="1">{{t "admin.report.download"}}</button>{{end}}
       <button class="cpr:btn cpr:btn-sm cpr:btn-primary" type="submit" name="file" value="1"
               formtarget="_blank">{{t "admin.report.file"}}</button>
     </div>

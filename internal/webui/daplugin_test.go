@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -534,5 +535,30 @@ func TestTheDirectAdminPageHandsOutNoFile(t *testing.T) {
 	}
 	if server.accountDownloads() {
 		t.Error("a DirectAdmin server says its pages can hand out files")
+	}
+}
+
+// TestNoAnswerThatIsAFileLeavesTheDirectAdminSocket: a route that answers
+// with an attachment is refused however it was reached, so a file route
+// added later is not served through the skin by mistake.
+func TestNoAnswerThatIsAFileLeavesTheDirectAdminSocket(t *testing.T) {
+	file := refuseFiles(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Disposition", `attachment; filename="report.md"`)
+		_, _ = io.WriteString(w, "<img src=x onerror=alert(1)>")
+	}))
+	response := httptest.NewRecorder()
+	file.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/report/send", nil))
+	if response.Code != http.StatusNotFound || strings.Contains(response.Body.String(), "<img") {
+		t.Errorf("an attachment went out: %d %q", response.Code, response.Body.String())
+	}
+
+	page := refuseFiles(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = io.WriteString(w, "<p>logs</p>")
+	}))
+	response = httptest.NewRecorder()
+	page.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/logs", nil))
+	if response.Code != http.StatusOK || response.Body.String() != "<p>logs</p>" {
+		t.Errorf("a page was refused: %d %q", response.Code, response.Body.String())
 	}
 }

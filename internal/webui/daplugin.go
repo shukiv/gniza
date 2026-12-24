@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
 	"os/user"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -368,13 +370,54 @@ func (s *Server) directAdminAdminHandler() http.Handler {
 // -- which carries text a customer chose -- or an archive would be read
 // as markup in the administrator's DirectAdmin session. The pages do not
 // link to them there; this is for the link typed or sent by someone else.
+//
+// The routes known to answer with a file are refused by name, and any
+// other answer that names itself an attachment is refused as it is about
+// to go out, so a file route added later is not served here by mistake.
 func refuseFiles(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/logs/download", "/download":
-			http.Error(w, "Files are not downloaded through DirectAdmin; read them on the server.", http.StatusNotFound)
+			http.Error(w, refusedFile, http.StatusNotFound)
 			return
 		}
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(&noAttachments{ResponseWriter: w}, r)
 	})
+}
+
+const refusedFile = "Files are not downloaded through DirectAdmin; read them on the server."
+
+// noAttachments turns an answer that names itself an attachment into a
+// refusal before any of it is written.
+type noAttachments struct {
+	http.ResponseWriter
+	started, refused bool
+}
+
+func (n *noAttachments) WriteHeader(code int) {
+	if n.started {
+		return
+	}
+	n.started = true
+	header := n.Header()
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(header.Get("Content-Disposition"))), "attachment") {
+		n.refused = true
+		header.Del("Content-Disposition")
+		header.Del("Content-Length")
+		header.Set("Content-Type", "text/plain; charset=utf-8")
+		n.ResponseWriter.WriteHeader(http.StatusNotFound)
+		_, _ = io.WriteString(n.ResponseWriter, refusedFile)
+		return
+	}
+	n.ResponseWriter.WriteHeader(code)
+}
+
+func (n *noAttachments) Write(data []byte) (int, error) {
+	if !n.started {
+		n.WriteHeader(http.StatusOK)
+	}
+	if n.refused {
+		return len(data), nil
+	}
+	return n.ResponseWriter.Write(data)
 }

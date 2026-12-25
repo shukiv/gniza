@@ -16,6 +16,7 @@
   <a href="https://restic.net/"><img alt="Built on restic" src="https://img.shields.io/badge/built%20on-restic-0c6cd9"></a>
   <a href="docs/README.md"><img alt="Runs on cPanel/WHM, DirectAdmin and plain servers" src="https://img.shields.io/badge/runs%20on-cPanel%20%7C%20DirectAdmin%20%7C%20plain%20server-555"></a>
   <a href="https://translate.jabali-panel.com/engage/gniza/"><img alt="Translation status" src="https://translate.jabali-panel.com/widget/gniza/svg-badge.svg"></a>
+  <a href="LICENSE"><img alt="AGPL-3.0" src="https://img.shields.io/badge/License-AGPL--3.0-blue"></a>
 </p>
 
 <p align="center">
@@ -77,6 +78,7 @@
 - [Documentation](#documentation)
 - [Translations](#translations)
 - [Contributing](#contributing)
+- [License](#license)
 
 </details>
 
@@ -420,6 +422,10 @@ passwords, keys and tokens, and opens a
 [GitHub issue](https://github.com/shukiv/gniza/issues) for you to read before
 you send it.
 
+**Found a security problem?** Please report it privately through
+[GitHub's vulnerability reporting](https://github.com/shukiv/gniza/security/advisories/new),
+not in a public issue.
+
 **Building and testing:**
 
 ```bash
@@ -486,5 +492,9 @@ docs/             guide, DESIGN.md, release notes, architecture decision records
 ```
 
 </details>
+
+## License
+
+AGPL-3.0 — see [LICENSE](LICENSE).
 
 <p align="right"><a href="#top">Back to top ↑</a></p>

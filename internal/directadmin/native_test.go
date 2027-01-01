@@ -472,6 +472,35 @@ func TestAccountSizeIncludesHomeAndDatabaseData(t *testing.T) {
 	}
 }
 
+// A cache file deleted while the home is measured cost "dorin" on .10 its
+// whole backup on 2026-12-28. A name gone between the listing and the stat
+// is ordinary; the home itself gone, or a directory that cannot be read,
+// still fails.
+func TestAFileThatVanishesWhileTheHomeIsMeasuredIsNotAnError(t *testing.T) {
+	home := t.TempDir()
+	if err := os.WriteFile(filepath.Join(home, "stays"), []byte("1234567"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var total uint64
+	count := addHomeSize(t.Context(), home, nil, &total)
+	if err := filepath.Walk(home, count); err != nil {
+		t.Fatal(err)
+	}
+	gone := &os.PathError{Op: "lstat", Path: filepath.Join(home, "cache", "options"), Err: syscall.ENOENT}
+	if err := count(gone.Path, nil, gone); err != nil {
+		t.Errorf("a file that went while the walk was running failed the account: %v", err)
+	}
+	if err := count(home, nil, &os.PathError{Op: "lstat", Path: home, Err: syscall.ENOENT}); err == nil {
+		t.Error("a home that went while it was measured was measured as empty")
+	}
+	if err := count(filepath.Join(home, "locked"), nil, &os.PathError{Op: "open", Path: "locked", Err: syscall.EACCES}); err == nil {
+		t.Error("a directory that could not be read was measured as empty")
+	}
+	if total != 7 {
+		t.Errorf("the home measured %d bytes, want 7", total)
+	}
+}
+
 func TestNativeSpaceAndPrivateStagingAreCheckedBeforeCommand(t *testing.T) {
 	for _, public := range []bool{false, true} {
 		r := nativeHost(t)

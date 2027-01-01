@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/url"
 	"os"
@@ -408,21 +409,7 @@ func (r *Real) Account(ctx context.Context, user string) (panel.AccountInfo, err
 		for _, name := range directadminSkips {
 			unbacked[filepath.Join(info.HomeDir, name)] = true
 		}
-		if err := filepath.Walk(info.HomeDir, func(path string, entry os.FileInfo, err error) error {
-			if err != nil {
-				return err
-			}
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			if entry.IsDir() && unbacked[path] {
-				return filepath.SkipDir
-			}
-			if entry.Mode().IsRegular() {
-				info.SizeBytes += uint64(entry.Size())
-			}
-			return nil
-		}); err != nil {
+		if err := filepath.Walk(info.HomeDir, addHomeSize(ctx, info.HomeDir, unbacked, &info.SizeBytes)); err != nil {
 			return info, fmt.Errorf("directadmin: measure account home: %w", err)
 		}
 	}
@@ -454,6 +441,32 @@ func (r *Real) Account(ctx context.Context, user string) (panel.AccountInfo, err
 	// this is the safe side of the only number that matters.
 	info.LeanBytes = dbBytes
 	return info, nil
+}
+
+// addHomeSize counts an account's regular files into total, skipping what
+// DirectAdmin's own backup leaves out. The home is written into the whole
+// time it is measured, so a name that is gone between the listing and the
+// stat (a cache file, a session) is not a failure; the home itself going
+// is.
+func addHomeSize(ctx context.Context, home string, unbacked map[string]bool, total *uint64) filepath.WalkFunc {
+	return func(path string, entry os.FileInfo, err error) error {
+		if err != nil {
+			if path != home && errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			return err
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if entry.IsDir() && unbacked[path] {
+			return filepath.SkipDir
+		}
+		if entry.Mode().IsRegular() {
+			*total += uint64(entry.Size())
+		}
+		return nil
+	}
 }
 
 // userConf reads an account's user.conf into its key=value pairs.
